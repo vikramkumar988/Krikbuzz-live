@@ -1,0 +1,50 @@
+import { chromium } from '@playwright/test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+const browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:existsSync(edge)?{executablePath:edge}:{})})
+const base=process.argv[2]||'http://127.0.0.1:58080'
+const desktop=await browser.newContext({viewport:{width:1440,height:1000}})
+const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true})
+try {
+  const a=await desktop.newPage(), b=await phone.newPage()
+  const errors=[]
+  for(const p of [a,b])p.on('pageerror',e=>errors.push(e.message))
+  await Promise.all([a.goto(base),b.goto(base)])
+  await a.getByText('Predict the over').waitFor()
+  await b.getByLabel('Live scoreboard').waitFor()
+  await Promise.all([a,b].map(p=>p.locator('.connection.online').waitFor()))
+  await a.screenshot({path:'evidence/desktop.png',fullPage:true})
+  await b.screenshot({path:'evidence/mobile.png',fullPage:true})
+  assert.equal(await b.evaluate(()=>document.documentElement.scrollWidth),390)
+  await a.getByRole('button',{name:'Sign in'}).click()
+  await a.getByRole('button',{name:'Create an account'}).click()
+  await a.getByLabel('Name',{exact:true}).fill('Browser test')
+  await a.getByLabel('Email',{exact:true}).fill(randomUUID()+'@example.test')
+  await a.getByLabel('Password',{exact:true}).fill(randomUUID())
+  await a.getByRole('button',{name:'Create account',exact:true}).click()
+  await a.getByRole('button',{name:'Browser test'}).waitFor()
+  await a.getByRole('button',{name:'6-10 runs'}).click()
+  await a.getByRole('button',{name:'Commit prediction'}).click()
+  await a.getByRole('button',{name:'Prediction submitted'}).waitFor()
+  await a.getByRole('button',{name:'Scorecard',exact:true}).click()
+  await a.getByRole('heading',{name:'Runs by over'}).waitFor()
+  await a.getByRole('button',{name:'Ask',exact:true}).click()
+  await a.getByLabel('Your question').fill('Who is the top scorer?')
+  await a.getByRole('button',{name:'Ask',exact:true}).last().click()
+  await a.getByRole('alert').waitFor()
+  await b.evaluate(()=>navigator.serviceWorker.ready)
+  await phone.setOffline(true)
+  await b.getByText('Offline',{exact:true}).first().waitFor()
+  await b.reload({waitUntil:'domcontentloaded'})
+  await b.getByLabel('Live scoreboard').waitFor()
+  await b.waitForTimeout(8500)
+  await phone.setOffline(false)
+  await b.locator('.connection.online').waitFor({timeout:20000})
+  await b.getByRole('button',{name:/Back live/}).waitFor({timeout:20000})
+  await b.getByRole('button',{name:/Back live/}).click()
+  await b.getByText(/While you were away/).waitFor()
+  assert.deepEqual(errors,[])
+  console.log('PASS browser desktop/mobile, signup, prediction, scorecard, AI unavailable state, offline reload and recovery')
+} finally {await browser.close()}

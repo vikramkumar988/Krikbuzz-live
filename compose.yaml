@@ -1,0 +1,114 @@
+x-server-env: &server-env
+  DATABASE_URL: postgres://krikbuzz@db:5432/krikbuzz
+  REDIS_URL: redis://redis:6379
+  AI_ENABLED: ${AI_ENABLED:-0}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_MODEL: ${OPENAI_MODEL:-}
+  OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: krikbuzz
+      POSTGRES_DB: krikbuzz
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U krikbuzz -d krikbuzz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "127.0.0.1:56379:6379"
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  app:
+    build: .
+    environment:
+      <<: *server-env
+      INSTANCE_ID: app-a
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  app-b:
+    profiles: ["replicas"]
+    build: .
+    environment:
+      <<: *server-env
+      INSTANCE_ID: app-b
+    ports:
+      - "127.0.0.1:${REPLICA_PORT:-3002}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  proxy:
+    profiles: ["replicas"]
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:${PROXY_PORT:-3001}:80"
+    volumes:
+      - ./ops/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+      - app-b
+  provider-fixture:
+    profiles: ["fixture"]
+    image: node:24-alpine
+    command: ["node","/fixture.mjs"]
+    volumes:
+      - ./tools/provider-fixture.mjs:/fixture.mjs:ro
+  app-fixture:
+    profiles: ["fixture"]
+    build: .
+    environment: &fixture-env
+      DATABASE_URL: postgres://krikbuzz@db:5432/krikbuzz_fixture
+      REDIS_URL: redis://redis:6379
+      AI_ENABLED: "1"
+      OPENAI_MODEL: fixture
+      OPENAI_API_KEY: fixture-only
+      OPENAI_BASE_URL: http://provider-fixture:8080/v1
+      TICK_ENABLED: "0"
+      INSTANCE_ID: fixture-a
+    ports:
+      - "127.0.0.1:${FIXTURE_PORT:-3003}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      provider-fixture:
+        condition: service_started
+      redis:
+        condition: service_healthy
+  app-fixture-b:
+    profiles: ["fixture"]
+    build: .
+    environment:
+      <<: *fixture-env
+      INSTANCE_ID: fixture-b
+    ports:
+      - "127.0.0.1:${FIXTURE_B_PORT:-3004}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      provider-fixture:
+        condition: service_started
+volumes:
+  pgdata:
