@@ -64,7 +64,7 @@ function App() {
   const recognition=useRef<any>(null), requestId=useRef(''), lastDraft=useRef('')
   const chatCursor=useRef<number|null>(null)
   const addMessage=(m:Message)=>setMessages(old=>[...old.filter(x=>x.id!==m.id),m].sort((a,b)=>a.id-b.id).slice(-200))
-  const {state,status,error,recap,clearRecap}=useLive(e=>{if(e.type==='chat')addMessage(e.message)})
+  const {state,status,error,recap,progress,clearRecap}=useLive(e=>{if(e.type==='chat')addMessage(e.message)})
   const target=state?.nextPrediction
   useEffect(()=>{
     const scroll=()=>setCompact((document.querySelector('.score-panel')?.getBoundingClientRect().bottom??999)<60)
@@ -162,11 +162,11 @@ function App() {
   function startVoice() {
     const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition
     if(!Speech){setVoiceError('Voice input is unavailable in this browser. You can type your question.');return}
-    if(voice){recognition.current?.abort();setVoice(false);return}
+    if(voice){const r=recognition.current;recognition.current=null;r?.abort();setVoice(false);return}
     const r=new Speech();recognition.current=r;r.lang='en-IN';r.interimResults=false
-    r.onresult=(e:any)=>setQuestion(old=>(old+' '+e.results[0][0].transcript).trim())
-    r.onerror=()=>setVoiceError('Microphone unavailable or permission denied. Type your question instead.')
-    r.onend=()=>{setVoice(false);recognition.current=null}
+    r.onresult=(e:any)=>{if(recognition.current===r)setQuestion(old=>(old+' '+e.results[0][0].transcript).trim())}
+    r.onerror=(e:any)=>{if(recognition.current===r&&e.error!=='aborted')setVoiceError('Microphone unavailable or permission denied. Type your question instead.')}
+    r.onend=()=>{if(recognition.current===r){setVoice(false);recognition.current=null}}
     try {setVoiceError('');r.start();setVoice(true)} catch {setVoiceError('Could not start microphone.')}
   }
   async function togglePush() {
@@ -185,10 +185,11 @@ function App() {
     } catch(e){setPushMsg((e as Error).message)}
   }
   function inspect(b:Ball) {setHistorical(b);setScope(null)}
-  async function moreRecap() {
-    if(!recap||!recapBalls.length)return
-    const r=await api<{balls:Ball[]}>('/matches/demo/history?since='+recapBalls.at(-1)!.seq+'&limit=100')
-    const next=r.balls.filter(b=>b.seq<=recap.to);setRecapBalls(old=>[...old,...next]);setRecapMore((next.at(-1)?.seq??recap.to)<recap.to)
+  async function recapPage(first:number) {
+    if(!recap)return
+    const r=await api<{balls:Ball[]}>('/matches/demo/history?since='+(first-1)+'&limit=100')
+    const page=r.balls.filter(b=>b.seq<=recap.to)
+    setRecapBalls(page);setRecapMore((page.at(-1)?.seq??recap.to)<recap.to)
   }
   const currentPrediction=mine.find(p=>p.cycle_id===target?.cycleId&&p.innings===target?.innings&&p.over_no===target?.over)
   const changeTab=(t:Tab)=>{
@@ -214,6 +215,8 @@ function App() {
       <div className="layout">
         <div className="primary">
           <ScorePanel state={state} status={status} onPredict={()=>changeTab('Predict')}/>
+          {progress&&<section className="history-detail"><label htmlFor="replay-progress">Recovering deliveries · {Math.max(0,progress.at-progress.from)} of {progress.through-progress.from}</label>
+            <progress id="replay-progress" value={Math.max(0,progress.at-progress.from)} max={progress.through-progress.from}/></section>}
           {state.state.lastResult&&<section className="history-detail"><div className="eyebrow">PREVIOUS RESULT · CYCLE {state.state.lastResult.cycleId}</div><h3>{state.state.lastResult.text}</h3></section>}
           {Object.entries(state.summaries).slice(-1).map(([seq,summary]:[string,any])=><section className="history-detail" key={seq}>
             <div className="eyebrow">INNINGS HIGHLIGHTS · AI</div><h3>Innings {summary.innings}</h3>
@@ -229,7 +232,10 @@ function App() {
             {recapOpen&&<div className="recap-body"><p>While you were away · #{recap.from}–{recap.to}</p>
               {recap.groups.length>1&&recap.groups.map(g=><p key={g.cycleId+'-'+g.innings}>Cycle {g.cycleId}, innings {g.innings} · {g.runs}/{g.wickets}</p>)}
               <div className="chips">{recapBalls.map(b=><button key={b.seq} className={chip(b)} onClick={()=>inspect(b)} aria-label={'Inspect delivery '+b.seq}>{label(b)}</button>)}</div>
-              {recapMore&&<button className="text-button" onClick={()=>void moreRecap()}>Load more</button>}
+              <div className="inline-actions">
+                {recapBalls[0]?.seq>recap.from&&<button className="text-button" onClick={()=>void recapPage(Math.max(recap.from,recapBalls[0].seq-100))}>Previous deliveries</button>}
+                {recapMore&&<button className="text-button" onClick={()=>void recapPage(recapBalls.at(-1)!.seq+1)}>Next deliveries</button>}
+              </div>
               <div className="inline-actions"><button className="text-button" onClick={()=>{changeTab('Ask');setScope(recap);setHistorical(null);setQuestion('What changed while I was away?')}}>Ask about these balls <Icon name="arrow" size={16}/></button>
               <button className="text-button muted" onClick={clearRecap}>Dismiss</button></div>
             </div>}

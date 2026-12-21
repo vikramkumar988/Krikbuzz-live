@@ -93,6 +93,7 @@ export function offerPeer(p:Peer,b:any,transmit=send) {
 export async function completeReplay(p:Peer,highWater:()=>Promise<number>,read:(cursor:number,high:number)=>Promise<any[]>,transmit=send) {
   const high=await highWater()
   if (p.cursor>high) throw Error('Future cursor')
+  await transmit(p.socket,{type:'replay_start',through:high})
   await replayThrough(p,high,read,transmit)
   await transmit(p.socket,{type:'replay_complete',seq:high})
   while (p.pending.size) {

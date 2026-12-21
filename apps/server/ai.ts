@@ -75,8 +75,8 @@ export async function ask(id: string, question: string, scope?: {fromSeq?:number
       }
       const max = Math.max(...totals.values())
       if (!Number.isFinite(max)) return refuse
-      const leaders = [...totals].filter(([,v])=>v===max).map(([n])=>n)
-      answer = leaders.join(' and ')+' '+(leaders.length>1?'lead':'leads')+' with '+max+' runs in this innings.'
+      const leaders = [...totals].filter(([,v])=>v===max).map(([n])=>n).sort((a,b)=>a.localeCompare(b))
+      answer = leaders.join(' and ')+' '+(leaders.length>1?'lead':'leads')+' with '+max+' run'+(max===1?'':'s')+' in this innings.'
       evidence=rows.filter(b=>leaders.includes(b.striker)); break
     }
     case 'wicket': {
@@ -91,13 +91,13 @@ export async function ask(id: string, question: string, scope?: {fromSeq?:number
       answer='Over '+intent.over+' produced '+sum(evidence)+' runs and '+wickets(evidence)+' wickets.'; break
     case 'range':
       evidence=rows
-      answer=sum(rows)+' runs, '+wickets(rows)+' wickets and '+rows.length+' deliveries, including '+rows.filter(b=>!b.extras.wide&&!b.extras.noBall).length+' legal balls, in the selected range.'; break
+      answer=sum(rows)+' runs, '+wickets(rows)+' wicket'+(wickets(rows)===1?'':'s')+' and '+rows.length+' deliveries, including '+rows.filter(b=>!b.extras.wide&&!b.extras.noBall).length+' legal balls, in the selected range.'; break
     case 'boundaries':
       evidence=rows.filter(b=>b.batRuns===4||b.batRuns===6)
       answer=sum(evidence.map(b=>({...b,extras:{wide:0,noBall:0}})))+' runs came from fours and sixes.'; break
     case 'extras':
       evidence=rows.filter(b=>b.extras.wide||b.extras.noBall)
-      answer=sum(evidence)+' extras were recorded in this scope.'; break
+      answer=sum(evidence)+' extra'+(sum(evidence)===1?' was':'s were')+' recorded in this scope.'; break
     case 'chase': {
       if (last.innings!==2) return {answer:'The first innings is still in progress. There is no chase target yet.',asOf,seqs:[last.seq]}
       const first=(await pool.query("SELECT payload FROM balls WHERE match_id=$1 AND seq<=$2 AND (payload->>'cycleId')::int=$3 AND (payload->>'innings')::int=1 ORDER BY seq DESC LIMIT 1",[id,to,last.cycleId])).rows[0]?.payload
@@ -117,7 +117,8 @@ export { notice }
 export async function workOne(hub: Hub) {
   if (!aiEnabled()) return
   const job = await transaction(async c => {
-    const r = await c.query("SELECT * FROM jobs WHERE kind IN ('commentary','summary') AND attempts<4 AND ((status='pending' AND available_at<=now()) OR (status='running' AND lease_until<now())) ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1")
+    await c.query("UPDATE jobs SET status='failed',lease_until=NULL WHERE kind IN ('commentary','summary') AND status='running' AND lease_until<now() AND attempts>=4")
+    const r = await c.query("SELECT * FROM jobs WHERE kind IN ('commentary','summary') AND attempts<4 AND ((status='pending' AND available_at<=now()) OR (status='running' AND lease_until<now())) ORDER BY CASE WHEN kind='summary' THEN 0 ELSE 1 END,id FOR UPDATE SKIP LOCKED LIMIT 1")
     if (!r.rows[0]) return null
     await c.query("UPDATE jobs SET status='running',attempts=attempts+1,lease_until=now()+interval '45 seconds' WHERE id=$1",[r.rows[0].id])
     return r.rows[0]
@@ -147,11 +148,11 @@ export async function workOne(hub: Hub) {
       result={source:'model',...p,highlights:plan.ids.map(id=>facts.find(f=>f.id===id)!)}
     } else throw Error('Unknown job')
     await transaction(async c=>{
-      await c.query("UPDATE jobs SET status='done',result=$1,lease_until=NULL WHERE id=$2 AND status='running'",[JSON.stringify(result),job.id])
-      await notice(c,{type:job.kind,seq:job.seq,...result as object})
+      const updated=await c.query("UPDATE jobs SET status='done',result=$1,lease_until=NULL WHERE id=$2 AND status='running' AND attempts=$3 RETURNING id",[JSON.stringify(result),job.id,job.attempts+1])
+      if(updated.rowCount)await notice(c,{type:job.kind,seq:job.seq,...result as object})
     })
     await hub.notify()
   } catch {
-    await pool.query("UPDATE jobs SET status=CASE WHEN attempts>=4 THEN 'failed' ELSE 'pending' END,available_at=now()+interval '15 seconds',lease_until=NULL WHERE id=$1",[job.id])
+    await pool.query("UPDATE jobs SET status=CASE WHEN attempts>=4 THEN 'failed' ELSE 'pending' END,available_at=now()+interval '15 seconds',lease_until=NULL WHERE id=$1 AND status='running' AND attempts=$2",[job.id,job.attempts+1])
   }
 }

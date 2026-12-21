@@ -6,8 +6,9 @@ export default defineConfig({root:'apps/web',plugins:[react(),{
   name:'version-offline-shell',
   closeBundle(){
     const html=readFileSync('dist/web/index.html')
-    const id=createHash('sha256').update(html).digest('hex').slice(0,12)
-    const sw=readFileSync('dist/web/sw.js','utf8').replace('__BUILD_ID__',id)
+    const source=readFileSync('dist/web/sw.js','utf8')
+    const id=createHash('sha256').update(html).update(source).digest('hex').slice(0,12)
+    const sw=source.replace('__BUILD_ID__',id)
     writeFileSync('dist/web/sw.js',sw)
   }
 }],build:{outDir:'../../dist/web',emptyOutDir:true}})

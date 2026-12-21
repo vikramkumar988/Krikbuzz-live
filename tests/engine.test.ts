@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createInnings, applyDelivery, advance, newMatch, generate, points, overs, crr, nextPrediction, battingTeam } from '../packages/cricket/engine.js'
+import { createInnings, applyDelivery, advance, newMatch, generate, points, overs, crr, nextPrediction, battingTeam, bowlerIndex, teams } from '../packages/cricket/engine.js'
 const d=(batRuns=0,wide=false,noBall=false,wicket=false)=>({batRuns,wide,noBall,wicket})
 test('extras, free hits, attribution and strike rotation',()=>{
   let s=createInnings()
@@ -41,18 +41,46 @@ test('prediction scoring boundaries and opening on an extra',()=>{
   const n=advance(m,d(0,true)).match
   assert.equal(nextPrediction(n).over,2);assert.equal(n.current.legal,0)
 })
-test('seeded simulations preserve totals and replay over 100 innings',()=>{
-  for(let seed=1;seed<=60;seed++){
+test('100 seeded simulations preserve player figures, strike, totals and replay',()=>{
+  for(let seed=1;seed<=100;seed++){
     let match=newMatch(), seq=seed, count=0, runs=0, wickets=0, legal=0, cycles=0
+    let striker=0,nonStriker=1,next=2
+    let batters=Array.from({length:11},()=>({runs:0,balls:0,fours:0,sixes:0,out:false}))
+    let bowlers=Array.from({length:11},()=>({runs:0,legal:0,wickets:0}))
+    const deliveries:ReturnType<typeof generate>[]=[]
     while(cycles<2 && count<1000){
       const before=match, x=generate(before,seq++), out=advance(before,x)
+      deliveries.push(x)
+      const context='seed '+seed+' delivery '+count
+      const team=battingTeam(before), bi=bowlerIndex(legal), valid=!x.wide&&!x.noBall
+      assert.equal(out.detail.striker,teams[team].players[striker],context)
+      assert.equal(out.detail.nonStriker,teams[team].players[nonStriker],context)
+      assert.equal(out.detail.bowler,teams[1-team].players[bi],context)
+      const batter=batters[striker], bowler=bowlers[bi]
+      batter.runs+=x.batRuns;batter.balls+=Number(valid)
+      batter.fours+=Number(x.batRuns===4);batter.sixes+=Number(x.batRuns===6);batter.out=x.wicket
+      bowler.runs+=x.batRuns+Number(!valid);bowler.legal+=Number(valid);bowler.wickets+=Number(x.wicket)
       runs+=x.batRuns+Number(x.wide||x.noBall);wickets+=Number(x.wicket);legal+=Number(!x.wide&&!x.noBall)
       assert.deepEqual([out.detail.scoreAfter.runs,out.detail.scoreAfter.wickets,out.detail.scoreAfter.legal],[runs,wickets,legal], 'seed '+seed)
       assert.ok(wickets<=10 && legal<=30)
       assert.equal(out.detail.battingTeam,battingTeam(before)===0?'KAS':'HOW')
+      const innings=applyDelivery(before.current,x,before.innings===2?before.first!.runs+1:null)
+      assert.deepEqual(innings.batters,batters,context);assert.deepEqual(innings.bowlers,bowlers,context)
+      if(x.wicket&&!innings.done)striker=next++
+      if(x.batRuns%2)[striker,nonStriker]=[nonStriker,striker]
+      if(valid&&legal%6===0)[striker,nonStriker]=[nonStriker,striker]
+      assert.deepEqual([innings.striker,innings.nonStriker],[striker,nonStriker],context)
+      if(innings.done)assert.throws(()=>applyDelivery(innings,{batRuns:0,wide:false,noBall:false,wicket:false}))
       match=out.match;count++
-      if(out.inningsDone){runs=0;wickets=0;legal=0;if(before.innings===2)cycles++}
+      if(out.inningsDone){
+        runs=0;wickets=0;legal=0;striker=0;nonStriker=1;next=2
+        batters=Array.from({length:11},()=>({runs:0,balls:0,fours:0,sixes:0,out:false}))
+        bowlers=Array.from({length:11},()=>({runs:0,legal:0,wickets:0}))
+        if(before.innings===2)cycles++
+      }
     }
     assert.equal(cycles,2,'seed '+seed)
+    const replay=deliveries.reduce((m,x)=>advance(m,x).match,newMatch())
+    assert.deepEqual(replay,match,'replay seed '+seed)
   }
 })

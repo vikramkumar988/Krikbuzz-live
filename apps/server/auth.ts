@@ -2,6 +2,7 @@ import { hash, verify } from '@node-rs/argon2'
 import { randomBytes, randomUUID, createHash } from 'node:crypto'
 import { pool, transaction } from './db.js'
 import type { FastifyRequest } from 'fastify'
+import type { PoolClient } from 'pg'
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message) }
 }
@@ -32,10 +33,11 @@ export async function requireUser(req: FastifyRequest, admin = false) {
   if (admin && r.rows[0].role !== 'admin') throw new HttpError(403,'Admin access required')
   return r.rows[0] as {id:string;name:string;role:string}
 }
-export async function admitChat(userId: string) {
+const databaseClock=async(c:PoolClient)=>Number((await c.query("SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS ms")).rows[0].ms)
+export async function admitChat(userId: string, clock: (c:PoolClient)=>Promise<number> = databaseClock) {
   await transaction(async c => {
     await c.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[userId])
-    const now = Number((await c.query("SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS ms")).rows[0].ms)
+    const now = await clock(c)
     await c.query('DELETE FROM chat_attempts WHERE user_id=$1 AND at_ms<=$2',[userId,now-10000])
     const r = await c.query('SELECT at_ms FROM chat_attempts WHERE user_id=$1 ORDER BY at_ms',[userId])
     if (r.rows.length >= 5) throw new HttpError(429,String(Math.max(1,Math.ceil((r.rows[0].at_ms+10000-now)/1000))))

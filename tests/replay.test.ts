@@ -36,6 +36,7 @@ for(const stage of ['before-high','after-high','mid-read','drain','live'] as con
     else if(stage!=='drain')offerPeer(p,ball(46),send)
     await Promise.resolve()
     assert.deepEqual(output.filter(b=>b.type==='ball').map(b=>b.seq),[42,43,44,45,46])
+    assert.deepEqual(output[0],{type:'replay_start',through:44})
     assert.deepEqual(output.find(b=>b.type==='replay_complete'),{type:'replay_complete',seq:44})
     assert.equal(p.cursor,46);assert.equal(p.buffering,false)
   })

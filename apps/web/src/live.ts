@@ -1,4 +1,5 @@
 import { advance, describeMatch, type Delivery } from '../../../packages/cricket/engine'
+import { beginRecovery, recoveryRange } from './recovery'
 export type Ball = {
   type:'ball'; matchId:string; seq:number; recordedAtMs:number; cycleId:number; innings:number; over:number
   striker:string; nonStriker:string; bowler:string; battingTeam:string; bowlingTeam:string
@@ -21,21 +22,25 @@ function db() {
     r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error)
   })
 }
-async function load(): Promise<PublicState|undefined> {
+async function load(): Promise<(PublicState & {recoveryCursor?:number})|undefined> {
   const d=await db()
   return new Promise((resolve,reject)=>{
     const r=d.transaction('snapshots').objectStore('snapshots').get('demo')
     r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error)
   })
 }
-async function save(s:PublicState) {
+async function save(s:PublicState,recoveryCursor?:number) {
   const d=await db()
   await new Promise<void>((resolve,reject)=>{
     const t=d.transaction('snapshots','readwrite')
     const store=t.objectStore('snapshots'), get=store.get('demo')
     get.onsuccess=()=>{
       const old=get.result as PublicState|undefined
-      if(!old||s.latestSeq>=old.latestSeq)store.put({...s,lines:{...old?.lines,...s.lines},summaries:{...old?.summaries,...s.summaries}},'demo')
+      if(!old||s.latestSeq>=old.latestSeq){
+        const lines=Object.fromEntries(Object.entries({...old?.lines,...s.lines}).filter(([n])=>Number(n)>s.latestSeq-240))
+        const summaries=Object.fromEntries(Object.entries({...old?.summaries,...s.summaries}).sort(([a],[b])=>Number(b)-Number(a)).slice(0,6))
+        store.put({...s,recoveryCursor,lines,summaries},'demo')
+      }
     }
     t.oncomplete=()=>resolve(); t.onerror=()=>reject(t.error)
   })
@@ -54,11 +59,17 @@ export function useLive(onNotice:(v:any)=>void) {
   const [status,setStatus]=useState('Connecting')
   const [error,setError]=useState('')
   const [recap,setRecap]=useState<Recap|null>(null)
+  const [progress,setProgress]=useState<{from:number;through:number;at:number}|null>(null)
   const noticeRef=useRef(onNotice); noticeRef.current=onNotice
   useEffect(()=>{
     let active=true, socket:WebSocket|undefined, current:PublicState|undefined, away:number|undefined
     let retry:ReturnType<typeof setTimeout>|undefined, attempts=0
-    const commit=(s:PublicState)=>{current=s; if(active)setState(s); void save(s).catch(()=>{})}
+    const commit=(s:PublicState)=>{current=s; if(active)setState(s); void save(s,away).catch(()=>{})}
+    const markAway=()=>{
+      if(!current)return
+      away=beginRecovery(away,current.latestSeq)
+      void save(current,away).catch(()=>{})
+    }
     const makeRecap=async(from:number,to:number)=>{
       const groups:Recap['groups']=[]
       let at=from-1, count=0,runs=0,wickets=0
@@ -111,7 +122,11 @@ export function useLive(onNotice:(v:any)=>void) {
               const m=advance(current.state,input).match
               const lines=Object.fromEntries(Object.entries(current.lines).filter(([n])=>Number(n)>b.seq-240))
               commit({...current,...describeMatch(m,b.seq),lines,balls:[...current.balls,b].slice(-240)})
+              setProgress(p=>p?{...p,at:Math.min(b.seq,p.through)}:null)
+            } else if(event.type==='replay_start') {
+              if(away!==undefined&&event.through>away)setProgress({from:away,through:event.through,at:current.latestSeq})
             } else if (event.type==='replay_complete') {
+              setProgress(null)
               setStatus('Live')
               void api<{ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot').then(snap=>{
                 if(!active||!current)return
@@ -119,10 +134,18 @@ export function useLive(onNotice:(v:any)=>void) {
                 for(const a of snap.ai){if(a.kind==='commentary')lines[a.seq]=a.result.text;else summaries[a.seq]=a.result}
                 commit({...current,lines,summaries,aiEnabled:snap.aiEnabled})
               }).catch(()=>{})
-              if (away!==undefined && event.seq>away) {
-                const from=away+1; away=undefined
-                void makeRecap(from,event.seq).catch(()=>setError('Recovery recap could not be loaded.'))
-              } else away=undefined
+              const range=recoveryRange(away,event.seq), original=away, recoveringSocket=socket
+              if (range) {
+                void makeRecap(range.from,range.to).then(()=>{
+                  if(active&&socket===recoveringSocket&&socket?.readyState===WebSocket.OPEN&&away===original){
+                    away=undefined
+                    if(current)void save(current).catch(()=>{})
+                  }
+                }).catch(()=>{if(active)setError('Recovery recap could not be loaded. It will be retried on reconnect.')})
+              } else {
+                away=undefined
+                if(current)void save(current).catch(()=>{})
+              }
             } else if (event.type==='commentary') {
               commit({...current,lines:{...current.lines,[event.seq]:event.text}})
             } else if (event.type==='summary') {
@@ -133,22 +156,23 @@ export function useLive(onNotice:(v:any)=>void) {
         }
         socket.onclose=()=>{
           if (!active) return
-          away??=current?.latestSeq
+          setProgress(null)
+          markAway()
           schedule()
         }
         socket.onerror=()=>socket?.close()
       } catch (e) { if(active){setError((e as Error).message);schedule()} }
     }
-    const offline=()=>{away??=current?.latestSeq;setStatus('Offline');socket?.close()}
+    const offline=()=>{markAway();setStatus('Offline');socket?.close()}
     const online=()=>{clearTimeout(retry); if (!socket || socket.readyState===WebSocket.CLOSED) void connect()}
     window.addEventListener('offline',offline); window.addEventListener('online',online)
     void (async()=>{
-      try { const cached=await load(); if(cached&&active){commit(cached);away=cached.latestSeq} } catch {}
+      try { const cached=await load(); if(cached&&active){away=beginRecovery(cached.recoveryCursor,cached.latestSeq);commit(cached)} } catch {}
       if(active) await connect()
     })()
     return ()=>{active=false;clearTimeout(retry);socket?.close();window.removeEventListener('offline',offline);window.removeEventListener('online',online)}
   },[])
-  return {state,status,error,recap,clearRecap:()=>setRecap(null)}
+  return {state,status,error,recap,progress,clearRecap:()=>setRecap(null)}
 }
 // Keep the hook imports together for the connection lifecycle.
 import * as ReactHooks from 'react'
