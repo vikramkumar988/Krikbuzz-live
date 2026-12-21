@@ -4,6 +4,16 @@ import { randomUUID } from 'node:crypto'
 const base=process.argv[2]||'http://127.0.0.1:58083'
 if(!['127.0.0.1','localhost'].includes(new URL(base).hostname))throw Error('Local fixture only')
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+async function ready(origin){
+  const end=Date.now()+30000
+  while(Date.now()<end){
+    try{const r=await fetch(origin+'/api/ready');if(r.ok)return}catch{}
+    await sleep(500)
+  }
+  throw Error('Fixture service did not become ready')
+}
+await ready(base)
+if(process.env.FIXTURE_B)await ready(process.env.FIXTURE_B)
 async function req(path,body,token) {
   const r=await fetch(base+'/api'+path,{method:body===undefined?'GET':'POST',
     headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},

@@ -69,6 +69,8 @@ node tools/contract-check.mjs http://localhost:3000
 
 Run `node krikbuzz/checks/live.mjs http://localhost:3000 50 100` for the longer local sample. The probe takes about four minutes and depends on synchronized clocks. The independent scripts are unchanged.
 
+Use `node tools/record-probe.mjs http://localhost:3000 50 100` to save the actual output and source commit in the evidence report shown in protected diagnostics. The report is historical and remains labelled with its environment and run time.
+
 For the two-instance test, run `docker compose --profile replicas up --build -d`. The proxy listens on `PROXY_PORT` and the second node on `REPLICA_PORT`. Set `APP_A`, `APP_B` and `APP_PROXY` to the corresponding URLs before running `node tools/replica-check.mjs`. Setting `TEST_REDIS_OUTAGE=1` interrupts and restarts this Compose project’s Redis service. Use this only on the local test stack.
 
 The browser check uses Playwright with an installed Edge browser on Windows. Set `BROWSER_PATH` to a compatible Chromium executable on other systems. Run `node tools/browser-check.mjs http://localhost:3000` to capture screenshots and test signup, prediction, scorecard and offline recovery.

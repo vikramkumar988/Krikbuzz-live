@@ -65,4 +65,6 @@ AI calls run outside match transactions. Workers lease jobs with `FOR UPDATE SKI
 
 The default Compose stack runs one app, PostgreSQL and Redis. The replicas profile adds a second app and an Nginx upgrade proxy. Both writers use the same due-time lock. Admin diagnostics sample PostgreSQL on request and Redis instance heartbeats every five seconds. Server-side sequence metrics cannot prove browser receipt. Use the independent live probe for receipt timing.
 
+The protected diagnostics screen reads a validated historical probe report from `evidence/probe-report.json`. Compose mounts this file read-only. Other deployments can set `PROBE_REPORT_PATH` to a mounted report. The screen labels the report with its source commit and run time.
+
 The PWA caches versioned public assets and stores public score state in IndexedDB. It never caches authenticated API responses. Push uses VAPID and a durable wicket job. The service worker deduplicates notifications by sequence. Device delivery and microphone behavior depend on browser support and permission.
