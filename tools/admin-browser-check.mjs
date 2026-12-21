@@ -14,6 +14,8 @@ try{
   await page.getByRole('dialog').getByRole('button',{name:'Sign in'}).click()
   await page.getByRole('heading',{name:'Instances'}).waitFor()
   assert.ok(await page.getByText('Commentary finalized').isVisible())
+  assert.ok(await page.getByRole('heading',{name:'Recorded probe'}).isVisible())
+  await page.getByText(/Historical runner output/).waitFor()
   await page.screenshot({path:'evidence/admin.png'})
   console.log('PASS admin browser authorization and diagnostics')
 }finally{await browser.close()}

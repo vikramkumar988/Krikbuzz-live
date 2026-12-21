@@ -1,0 +1,3 @@
+{"clients":50,"balls":100,"deliveries":5000,"first":893,"last":992,"minMs":8,"p95Ms":57,"maxMs":118,"worstSpreadMs":59,"maxBallGapMs":2505,"over1s":0}
+Replay checked 993 through 997
+PASS for sampled window only. Absolute timing requires synchronized clocks.

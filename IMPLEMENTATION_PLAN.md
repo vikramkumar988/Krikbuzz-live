@@ -9,3 +9,7 @@
 7. Gate 6 — responsive screens, offline PWA, voice and opt-in push.
 8. Gate 7 — Redis fan-out, diagnostics and failure tests.
 9. Gate 8 — clean build, evidence, handoff and release checks. External deployment requires authorization.
+
+## Gate evidence
+
+Gates 0–4 passed the local checks recorded in `evidence/results.md`. Gate 5 passed isolated fixture integration and remains open for real provider proof. Gate 6 passed offline browser recovery and remains open for physical voice and push verification. Gate 7 passed local replica and Redis interruption checks. Gate 8 passed a clean checkout and local release probe. Hosted verification and submission remain open.

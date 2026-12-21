@@ -1,0 +1,393 @@
+{
+  "cases": [
+    {
+      "id": "extras",
+      "target": null,
+      "limit": 30,
+      "inputs": [
+        {
+          "batRuns": 1,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": true,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 4,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 2,
+          "wide": false,
+          "noBall": true,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        },
+        {
+          "batRuns": 2,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 1,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        }
+      ]
+    },
+    {
+      "id": "illegal-first",
+      "target": null,
+      "limit": 30,
+      "inputs": [
+        {
+          "batRuns": 0,
+          "wide": true,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": true,
+          "wicket": false
+        },
+        {
+          "batRuns": 6,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        }
+      ]
+    },
+    {
+      "id": "over-transition",
+      "target": null,
+      "limit": 30,
+      "inputs": [
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 1,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": true,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 4,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        }
+      ]
+    },
+    {
+      "id": "free-hit-carried",
+      "target": null,
+      "limit": 30,
+      "inputs": [
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": true,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": true,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 2,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        }
+      ]
+    },
+    {
+      "id": "maiden",
+      "target": null,
+      "limit": 30,
+      "inputs": [
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        }
+      ]
+    },
+    {
+      "id": "all-out",
+      "target": null,
+      "limit": 30,
+      "inputs": [
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": true
+        }
+      ]
+    },
+    {
+      "id": "winning-wide",
+      "target": 5,
+      "limit": 30,
+      "inputs": [
+        {
+          "batRuns": 4,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": true,
+          "noBall": false,
+          "wicket": false
+        }
+      ]
+    },
+    {
+      "id": "winning-no-ball",
+      "target": 1,
+      "limit": 30,
+      "inputs": [
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": true,
+          "wicket": false
+        }
+      ]
+    },
+    {
+      "id": "tie",
+      "target": 5,
+      "limit": 6,
+      "inputs": [
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 1,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 1,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 1,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 1,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        },
+        {
+          "batRuns": 0,
+          "wide": false,
+          "noBall": false,
+          "wicket": false
+        }
+      ]
+    }
+  ],
+  "totals": [
+    0,
+    5,
+    6,
+    10,
+    11,
+    18
+  ]
+}

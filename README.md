@@ -75,7 +75,7 @@ The browser check uses Playwright with an installed Edge browser on Windows. Set
 
 The isolated AI fixture requires a separate `krikbuzz_fixture` database. Create it with `docker compose exec -T db createdb -U krikbuzz krikbuzz_fixture`, then run `docker compose --profile fixture up --build -d app-fixture`. Set `FIXTURE_PORT` if needed. The fixture check accepts temporary `TEST_ADMIN_EMAIL` and `TEST_ADMIN_PASSWORD` after provisioning that account in app-fixture with the admin command. The fixture exercises integration only. It cannot establish real model quality or quota.
 
-See [evidence](evidence/results.md), [status](STATUS.md), and [requirements](REQUIREMENTS_TRACKER.md) for measured results and open checks.
+See [evidence](evidence/results.md), [status](STATUS.md), [requirements](REQUIREMENTS_TRACKER.md), and the [walkthrough](WALKTHROUGH.md) for measured results and open checks.
 
 ## Release and recovery
 
