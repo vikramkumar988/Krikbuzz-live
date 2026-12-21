@@ -5,6 +5,7 @@ import { z, ZodError } from 'zod'
 import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
+import { Readable } from 'node:stream'
 import { migrate, pool, getMatch, readBalls, transaction } from './db.js'
 import { HttpError, signup, login, requireUser, admitChat } from './auth.js'
 import { Hub } from './hub.js'
@@ -12,6 +13,7 @@ import { writeBall, predict } from './writer.js'
 import { aiEnabled, moderate, ask, workOne, notice } from './ai.js'
 import { pushEnabled, subscribe, unsubscribe, workPush } from './push.js'
 import { describeMatch } from '../../packages/cricket/engine.js'
+import { serializeHistory } from './history.js'
 
 const app = Fastify({logger:process.env.NODE_ENV === 'production',bodyLimit:16384})
 const hub = new Hub()
@@ -61,18 +63,12 @@ app.get('/api/matches/:id/snapshot',async req=>{
   const ai=(await pool.query("SELECT seq,kind,result FROM jobs WHERE match_id=$1 AND status='done' AND seq>$2 ORDER BY seq",[id,Math.max(0,row.latest_seq-60)])).rows
   return {...describe(row),balls,ai,aiEnabled:aiEnabled()}
 })
-app.get('/api/matches/:id/balls',async req=>{
+app.get('/api/matches/:id/balls',async (req,reply)=>{
   const id=await matchId(req.params), q=parse(z.object({since:cursor.default(0)}),req.query)
   const high=(await getMatch(id))!.latest_seq
   if (q.since>high) throw new HttpError(400,'Cursor is ahead of match')
-  const balls: any[]=[]
-  let at=q.since
-  while (at<high) {
-    const batch=await readBalls(id,at,high)
-    if (!batch.length) throw Error('Missing history')
-    balls.push(...batch); at=batch.at(-1).seq
-  }
-  return {balls}
+  const body=serializeHistory(q.since,high,(at,h)=>readBalls(id,at,h))
+  return reply.type('application/json; charset=utf-8').send(Readable.from(body,{objectMode:false,highWaterMark:65536}))
 })
 app.get('/api/matches/:id/history',async req=>{
   const id=await matchId(req.params), q=parse(z.object({since:cursor.default(0),limit:z.coerce.number().int().min(1).max(200).default(60)}),req.query)

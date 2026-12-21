@@ -207,6 +207,15 @@ try {
   if(process.env.TEST_LONG_REPLAY==='1'){
     const {checkLongReplay}=await import('./long-replay-browser.mjs')
     await checkLongReplay(base,()=>writeBall(true,d()))
+    while((await db.getMatch('demo')).latest_seq<520)await writeBall(true,d())
+    const high=(await db.getMatch('demo')).latest_seq
+    const response=await fetch(base+'/api/matches/demo/balls?since=0')
+    assert.equal(response.status,200)
+    const history=(await response.json()).balls
+    assert.equal(history.length,high)
+    assert.deepEqual(history.slice(0,500),await db.readBalls('demo',0,high,500))
+    assert.deepEqual(history.slice(500),await db.readBalls('demo',500,high,500))
+    console.log('PASS streamed full history across the 500-row batch boundary')
   }
   // No WebSocket clients connect to this private process or database.
   await stop(api.child)
