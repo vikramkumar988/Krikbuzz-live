@@ -129,6 +129,7 @@ try {
     await run('push-fixture',['tools/push-browser-check.mjs',c])
     await run('recovery-browser',['tools/recovery-browser-check.mjs',c])
     await run('pwa-update',['tools/pwa-update-check.mjs',c])
+    await run('delivery-fault-browser',['tools/delivery-fault-browser-check.mjs',c])
   }
   await long
   }
