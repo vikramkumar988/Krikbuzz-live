@@ -79,6 +79,12 @@ The isolated AI fixture requires a separate `krikbuzz_fixture` database. Create 
 
 See [evidence](evidence/results.md), [status](STATUS.md), [requirements](REQUIREMENTS_TRACKER.md), and the [walkthrough](WALKTHROUGH.md) for measured results and open checks.
 
+### Additional local proofs
+
+After `npm run build`, run `node tools/domain-proof-check.mjs` against a local PostgreSQL server. It creates and removes a uniquely named temporary database. Set `TEST_PG_ADMIN_URL` to a local administrative connection to the `postgres` database if the default port differs. Set `TEST_LONG_REPLAY=1` to include the 205-delivery browser test.
+
+With the local app running, `node tools/recovery-browser-check.mjs`, `node tools/voice-browser-check.mjs` and `node tools/push-browser-check.mjs` exercise interrupted recovery, a simulated speech API and synthetic browser push events. These checks do not verify physical microphone capture or external push delivery.
+
 ## Release and recovery
 
 No public deployment has been made. For an authorized host, use the Docker image with a private `DATABASE_URL`, `REDIS_URL`, `PORT` and server secrets. Terminate HTTPS at an upgrade-capable proxy and forward `/ws` with HTTP/1.1 upgrade headers. Keep at least one writer running without visitors. Check `/api/ready` and the public probes after deployment.

@@ -1,0 +1,53 @@
+Source: 7b5219460b97e2fd00beed1e445b2f294e35b8b7
+UTC: 2026-12-21T17:43:23.5554943Z
+> npm run build
+
+> krikbuzz-live@1.0.0 build
+> tsc -p tsconfig.web.json && vite build && tsc -p tsconfig.server.json
+
+vite v8.4.5 building client environment for production...
+transforming...
+✓ 18 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/web/index.html                   0.65 kB │ gzip:  0.37 kB
+dist/web/assets/index-BkxZyuc3.css   17.58 kB │ gzip:  4.75 kB
+dist/web/assets/index-fU3InAeS.js   261.31 kB │ gzip: 81.54 kB
+
+✓ built in 457ms
+> npm test
+
+> krikbuzz-live@1.0.0 test
+> tsx --test tests/*.test.ts
+
+✔ provider fails closed and validates structured responses (135.4694ms)
+✔ factual fallback uses recorded outcomes (0.4945ms)
+✔ extras, free hits, attribution and strike rotation (46.6003ms)
+✔ winning extra and all-out close immediately (11.8019ms)
+✔ recovery fixture preserves the pinned range through the next ball (20.2009ms)
+✔ prediction scoring boundaries and opening on an extra (16.3529ms)
+✔ 100 seeded simulations preserve player figures, strike, totals and replay (6830.7865ms)
+✔ recovery retains the original cursor through a second disconnect and reload (36.4246ms)
+✔ fresh visits and reconnects without new deliveries do not claim a recap (1.3228ms)
+✔ replay handoff before-high (7.2228ms)
+✔ replay handoff after-high (1.2595ms)
+✔ replay handoff mid-read (1.0655ms)
+✔ replay handoff drain (0.9613ms)
+✔ replay handoff live (0.6893ms)
+✔ future cursor and missing durable rows fail closed (2.3605ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7651.1153
+> node tools/check-oracle.mjs
+PASS reducer export matches all prefixes and 18 bucket outcomes
+> node tools/recovery-browser-check.mjs
+PASS browser interrupted replay, offline reload and original recap cursor retained
+> node tools/voice-browser-check.mjs
+PASS voice UI with simulated permission denial, editable transcript, cancel and navigation cleanup
+> node tools/push-browser-check.mjs
+PASS synthetic browser push events, duplicate and stale suppression. No external push delivery tested.

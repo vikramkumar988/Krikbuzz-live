@@ -13,3 +13,5 @@
 ## Gate evidence
 
 Gates 0–4 passed the local checks recorded in `evidence/results.md`. Gate 5 passed isolated fixture integration and remains open for real provider proof. Gate 6 passed offline browser recovery and remains open for physical voice and push verification. Gate 7 passed local replica and Redis interruption checks. Gate 8 passed a clean checkout and local release probe. Hosted verification and submission remain open.
+
+The continuation added a local domain proof, interrupted-replay browser check, simulated voice and synthetic push checks. Run `node tools/domain-proof-check.mjs` after building with a local PostgreSQL admin connection. Set `TEST_PG_ADMIN_URL` when the default local port differs. The browser scripts require Edge or Chromium and a running local app.

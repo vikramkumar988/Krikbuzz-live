@@ -179,6 +179,10 @@ try {
   await workPush();await workPush()
   assert.deepEqual((await pool.query("SELECT status FROM jobs WHERE kind='push' AND seq IN (2,3) ORDER BY seq")).rows,[{status:'done'},{status:'done'}])
   delete process.env.VAPID_PUBLIC_KEY;delete process.env.VAPID_PRIVATE_KEY;delete process.env.VAPID_SUBJECT
+  if(process.env.TEST_LONG_REPLAY==='1'){
+    const {checkLongReplay}=await import('./long-replay-browser.mjs')
+    await checkLongReplay(base,()=>writeBall(true,d()))
+  }
   // No WebSocket clients connect to this private process or database.
   await stop(api.child)
   const idleEnv={DATABASE_URL:dbUrl.href,REDIS_URL:'',PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',

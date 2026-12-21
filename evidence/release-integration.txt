@@ -1,0 +1,5 @@
+Source: 7b5219460b97e2fd00beed1e445b2f294e35b8b7
+UTC: 2026-12-21T17:47:19.2314852Z
+PASS local contract, authorization, concurrent predictions
+PASS shared durable stream across A, B and proxy; shared session and prediction; Redis outage read repair
+PASS isolated provider fixture: moderation, rate limits, idempotency, chat WS and grounded refusal, commentary and innings summary

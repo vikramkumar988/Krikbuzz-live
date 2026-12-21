@@ -1,0 +1,2 @@
+PASS 205-delivery offline replay with bounded recap pages and backward navigation
+PASS isolated Ask, chat boundary, prediction/first-wide race, worker leases, push subscription and opt-out, idle cadence and restart. Max idle gap 2565 ms. Provider fixture only.
