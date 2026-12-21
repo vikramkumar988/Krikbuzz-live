@@ -313,6 +313,9 @@ function AdminPanel({token,user,signIn}:{token:string;user:User|null;signIn:()=>
       <table><tbody>{[['Instance',data.instance],['Local sockets',data.localSockets],['Hub sequence',data.hubSeq],['Durable sequence',data.durableSeq],['Last delivery gap (ms)',data.lastGapMs??'Unavailable'],['AI configured',data.aiEnabled?'Yes':'No'],['Commentary finalized',data.coverage.finalized+' / '+data.coverage.eligible]].map(([k,v])=><tr key={String(k)}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
       <h2>Instances</h2>{data.instances.length?data.instances.map((i:any)=><p key={i.instance}>{i.instance} · {i.sockets} sockets · hub #{i.hubSeq} · {i.sampledAt}</p>):<p>Redis instance metrics unavailable.</p>}
       <h2>Jobs</h2><table><thead><tr><th>Kind</th><th>Status</th><th>Count</th><th>Attempts</th></tr></thead><tbody>{data.jobs.map((j:any)=><tr key={j.kind+j.status}><th>{j.kind}</th><td>{j.status}</td><td>{j.count}</td><td>{j.attempts}</td></tr>)}</tbody></table>
+      <h2>Recorded probe</h2>{data.probe?<><p>{data.probe.environment} · {data.probe.startedAt} · {data.probe.exitCode===0?'Pass':'Fail'}</p>
+        <p className="subtext">Source {data.probe.sourceCommit.slice(0,12)} · {data.probe.stats?.clients??'—'} clients · {data.probe.stats?.balls??'—'} balls · max {data.probe.stats?.maxMs??'—'} ms</p>
+        <p className="fineprint">Historical runner output. Server metrics above do not measure browser receipt.</p></>:<p>Recorded probe unavailable.</p>}
     </>}
     <p className="subtext"><a href="/">Return to match centre</a></p>
   </section></main>

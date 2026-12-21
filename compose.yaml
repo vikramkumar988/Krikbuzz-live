@@ -40,6 +40,8 @@ services:
       INSTANCE_ID: app-a
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - ./evidence/probe-report.json:/app/evidence/probe-report.json:ro
     depends_on:
       db:
         condition: service_healthy
@@ -53,6 +55,8 @@ services:
       INSTANCE_ID: app-b
     ports:
       - "127.0.0.1:${REPLICA_PORT:-3002}:3000"
+    volumes:
+      - ./evidence/probe-report.json:/app/evidence/probe-report.json:ro
     depends_on:
       db:
         condition: service_healthy

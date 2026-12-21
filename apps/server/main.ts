@@ -4,6 +4,7 @@ import fastifyStatic from '@fastify/static'
 import { z, ZodError } from 'zod'
 import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { migrate, pool, getMatch, readBalls, transaction } from './db.js'
 import { HttpError, signup, login, requireUser, admitChat } from './auth.js'
 import { Hub } from './hub.js'
@@ -165,9 +166,16 @@ app.get('/api/admin/diagnostics',async req=>{
   const jobs=(await pool.query("SELECT kind,status,count(*)::int AS count,sum(attempts)::int AS attempts FROM jobs GROUP BY kind,status")).rows
   const balls=(await pool.query("SELECT payload->>'recordedAtMs' AS ms FROM balls WHERE match_id='demo' ORDER BY seq DESC LIMIT 2")).rows
   const coverage=(await pool.query("SELECT count(*) FILTER(WHERE status='done')::int AS finalized,count(*)::int AS eligible FROM jobs WHERE kind='commentary'")).rows[0]
+  let probe:unknown=null
+  try {
+    const report=JSON.parse(await readFile(process.env.PROBE_REPORT_PATH||'evidence/probe-report.json','utf8'))
+    probe=z.object({startedAt:z.string().datetime(),sourceCommit:z.string().regex(/^[a-f0-9]{40}$/),
+      environment:z.string(),exitCode:z.number().int(),
+      stats:z.object({clients:z.number(),balls:z.number(),deliveries:z.number(),maxMs:z.number(),p95Ms:z.number(),over1s:z.number()})}).parse(report)
+  } catch {}
   return {instance:hub.instance,localSockets:hub.peers.size,hubSeq:hub.last,durableSeq:row.latest_seq,
     lastGapMs:balls.length===2?Number(balls[0].ms)-Number(balls[1].ms):null,
-    nextDueAt:row.next_due_at,jobs,coverage,instances:await hub.instances(),aiEnabled:aiEnabled(),sampledAt:new Date().toISOString(),
+    nextDueAt:row.next_due_at,jobs,coverage,probe,instances:await hub.instances(),aiEnabled:aiEnabled(),sampledAt:new Date().toISOString(),
     collection:'PostgreSQL on request; Redis instance heartbeats every 5 seconds, expire after 15 seconds. Hub sequence is server-side.'}
 })
 
