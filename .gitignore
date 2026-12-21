@@ -14,3 +14,18 @@ test-results/
 *.dump
 *.backup
 evidence/private/
+
+# Local credentials and machine-specific configuration
+.npmrc
+.pypirc
+.netrc
+.ssh/
+.aws/
+credentials*.json
+service-account*.json
+service_account*.json
+*.p12
+*.pfx
+*.jks
+*.sqlite
+*.sqlite3
