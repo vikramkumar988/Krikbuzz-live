@@ -1,0 +1,48 @@
+9f5e35ea9eda35914072deb4d59afe5d6f4124ae
+
+added 153 packages in 40s
+
+> krikbuzz-live@1.0.0 build
+> tsc -p tsconfig.web.json && vite build && tsc -p tsconfig.server.json
+
+vite v8.4.5 building client environment for production...
+transforming...
+✓ 18 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/web/index.html                   0.66 kB │ gzip:  0.38 kB
+dist/web/assets/index-CZPRxU8F.css   21.17 kB │ gzip:  5.39 kB
+dist/web/assets/index-0vlS3qJK.js   263.25 kB │ gzip: 81.96 kB
+
+✓ built in 919ms
+
+> krikbuzz-live@1.0.0 test
+> tsx --test tests/*.test.ts
+
+✔ provider fails closed and validates structured responses (151.8593ms)
+✔ factual fallback uses recorded outcomes (0.967ms)
+✔ targeted abuse is rejected before the provider is called (2.44ms)
+✔ extras, free hits, attribution and strike rotation (14.8777ms)
+✔ winning extra and all-out close immediately (2.9016ms)
+✔ recovery fixture preserves the pinned range through the next ball (5.5569ms)
+✔ prediction scoring boundaries and opening on an extra (2.6728ms)
+✔ 100 seeded simulations preserve player figures, strike, totals and replay (10859.6871ms)
+✔ history streams bounded batches through a fixed high-water mark (25.937ms)
+✔ history refuses missing or reordered durable rows (2.4039ms)
+✔ recovery retains the original cursor through a second disconnect and reload (14.4907ms)
+✔ fresh visits and reconnects without new deliveries do not claim a recap (1.1051ms)
+✔ replay handoff before-high (18.5754ms)
+✔ replay handoff after-high (14.3535ms)
+✔ replay handoff mid-read (13.2877ms)
+✔ replay handoff drain (1.3935ms)
+✔ replay handoff live (0.952ms)
+✔ future cursor and missing durable rows fail closed (3.6073ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12709.0836
+PASS reducer export matches all prefixes and 18 bucket outcomes

@@ -1,0 +1,2 @@
+Oracle self-check only. 9 scenarios, 53 deliveries
+PASS reducer export matches all prefixes and 18 bucket outcomes

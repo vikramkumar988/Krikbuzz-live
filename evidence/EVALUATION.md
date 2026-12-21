@@ -1,0 +1,36 @@
+# Independent engineering evaluation
+
+The organizer contract is the authority. The point values below are the contract's area maxima. Repeated area values are shared and must not be added. Bonus marks have no published feature allocation. Risk ranges are evaluator estimates, not awarded marks.
+
+| Requirement | Maximum marks | Implementation evidence | Actual test result | Remaining defects or limits | Estimated marks at risk | Required improvements |
+|---|---:|---|---|---|---:|---|
+| 1. Exact API surface | Engineering 15, shared | `apps/server/main.ts`, `openapi.yaml` | Local contract suite, public probe, native upgrade rejection and payload equivalence checks passed | No hosted endpoint tested | 0–2 | Repeat on authorized host |
+| 2. Authentication and roles | M1 10 | `auth.ts`, session and user tables | Signup role override, login, fan denial, admin simulation and expired sessions passed locally | No independent penetration audit | 0–2 | Review production auth configuration |
+| 3. Cricket scoring | M2 12 | `packages/cricket/engine.ts` | Independent oracle matched 53 prefixes and 18 bucket outcomes. Seeded tests covered player figures and replay | Generated cricket uses a documented limited set of outcomes | 0–1 | Extend outcomes if organizer requires them |
+| 4. 50 concurrent sockets | M3 20 | `hub.ts`, `writer.ts` | Local 50-client probes passed. See `independent/live-50x30.txt` and `independent/live-50x100.txt` | Hosted region and independent clock synchronization remain unverified | 0–5 | Repeat from an authorized hosted runner |
+| 5. Missing, duplicate and reordered balls | M3 20, shared | `completeReplay`, `offerPeer`, `tests/replay.test.ts` | Barrier tests, browser fault injection and full REST/WS payload comparison passed | Local injection does not establish every network failure mode | 0–3 | Add packet-level fault injection on staging |
+| 6. Reconnection during simulation | M3 20, shared | `live.ts`, `recovery.ts` | Browser offline reload, interrupted replay and 205-delivery paginated recovery passed locally | No real mobile network test | 0–2 | Verify on a physical phone |
+| 7. Prediction concurrency and locking | M4 15 | `predict`, `writeBall`, unique database key | Concurrent submissions and first-wide race passed locally | Stale requests without optional cycle ID can be ambiguous after a full cycle | 0–2 | Keep cycle ID in the UI and document the ambiguity |
+| 8. Prediction scoring and ranking | M4 15, shared | `points`, settlement transaction, leaderboard query | Oracle passed all 18 outcomes. Database test checked settlement and two live ranks | Cycle-scoped ranking resets each cycle | 0–1 | Confirm cycle policy with organizers |
+| 9. Chat rate limiting and moderation | M5 10 | `admitChat`, `moderate`, durable chat | Rolling boundary, parallel attempts, cross-instance chat and fixture rejection passed. Local normalized abuse regression passed | Real model moderation quality unverified | 2–6 | Run approved real-provider moderation set |
+| 10. AI hallucination prevention | M6 18 | `ask`, structured intent schema and SQL facts | Local provider fixture covered pinned recap, ties, future, injection, unsupported catch and cross-match scope | Real model classification unverified. A previous-innings boundary leak was fixed | 8–18 | Evaluate real provider against the complete Ask set |
+| 11. AI provider failure | M6 18, shared | `model`, job leases and retry handling | Timeout, malformed verdict, disabled provider and expired worker leases passed locally | Real provider outage and quota behavior untested | 0–4 | Exercise approved provider failure scenarios |
+| 12. Database persistence | M2 12, shared | SQL migrations, transaction writer and replay | Isolated restart, immutable history, idle cadence and session persistence passed | No hosted backup restoration tested | 0–2 | Restore a staging backup |
+| 13. Redis multi-instance | G1, bonus pool +30 | Redis wake-ups, database read repair, instance heartbeats | Two local instances passed publication, chat, outage and restart checks with archived Redis 3.2 | Supported Redis 8 and production proxy untested | Shared bonus risk 0–30 | Repeat with Compose Redis 8 and the upgrade proxy |
+| 14. Offline PWA | Bonus pool +30, shared | Service worker, IndexedDB, `useLive` | Offline reload, long recap and versioned worker cache update passed locally | Physical-device installation remains unverified | Shared bonus risk 0–30 | Test installation and update on a phone |
+| 15. Wicket push | Bonus pool +30, shared | `push.ts`, service worker and subscription routes | Local subscription ownership, opt-out and synthetic browser push deduplication passed | No real background delivery or external push service tested | Shared bonus risk 0–30 | Verify opt-in, actual wicket delivery and opt-out on HTTPS |
+| 16. Voice Ask | Bonus pool +30, shared | Speech recognition lifecycle in `main.tsx` | Browser fixture tested denial, editable transcript, cancellation and navigation | Physical microphone and speech service unverified | Shared bonus risk 0–30 | Test on a supported device |
+| 17. Mobile and accessibility | Engineering 15 | Responsive CSS, labels, focus management and status regions | Chromium checks passed at 320, 390, 768, 1024 and 1440 px, including keyboard focus and offline flow | No physical screen-reader or high-zoom audit | 1–4 | Test with a screen reader and high text scaling |
+| 18. Remaining bonus and good-to-have features | G2 and bonus pool +30 | Three-highlight summary jobs, linked over chart, recovery recap, protected diagnostics | Summary selection passed with a provider fixture. Browser over filtering passed | Genuine LLM summary and hosted diagnostics unverified | Shared bonus risk 0–30 | Verify real summaries and hosted operations |
+
+Engineering also includes tests, documentation and local commits. The walkthrough material covers replay, grounding and the limits of scaling evidence. The local run does not establish 100,000-fan capacity.
+
+No organizer score is claimed. Real model calls, hosted testing, external push delivery and physical voice capture remain open. No paid service was enabled.
+
+The full-history endpoint now streams bounded batches through a fixed high-water mark. The regression covers missing or reordered durable rows and the integration proof crosses the 500-row boundary.
+
+The final 50 × 100 sample delivered 5,000 receipts with 58 ms P95, 148 ms maximum and zero over one second. The maximum sampled ball gap was 2,522 ms. The 50 × 30 sample delivered 1,500 receipts. Both runs used one host and measured a finite window.
+
+The review fixed chat isolation and request-ID conflicts, unscoped boundary totals, targeted abuse normalization, late prediction feedback and full-history memory growth. Regression tests and the final local suite passed. The clean clone passed a locked install, build, 18 tests and the oracle.
+
+The loopback Redis binary came from the [Microsoft archived release](https://github.com/MicrosoftArchive/redis/releases/tag/win-3.2.100). Its ZIP SHA-256 was `73775183186EBD1917353A8AE62303A328CEDFFF58164C9BF46E2B46977A9475`. The [Redis development guidance](https://redis.io/blog/redis-on-windows-8-1-and-previous-versions/) warns about using this old build in production.
