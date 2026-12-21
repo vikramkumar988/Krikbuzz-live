@@ -12,7 +12,7 @@ export type Recap = {from:number;to:number;count:number;runs:number;wickets:numb
 export const ballRuns = (b:Ball) => b.batRuns+b.extras.wide+b.extras.noBall
 export const label = (b:Ball) => b.wicket?'W':b.extras.wide?'Wd':b.extras.noBall?'Nb'+(b.batRuns?'+'+b.batRuns:''):String(b.batRuns)
 export function factualLine(b:Ball) {
-  return b.striker+' · '+(b.wicket?'wicket':b.extras.wide?'wide':b.extras.noBall?'no-ball':b.batRuns===4?'four':b.batRuns===6?'six':b.batRuns===0?'dot ball':b.batRuns+' run'+(b.batRuns===1?'':'s'))
+  return b.striker+' · '+(b.wicket?'wicket':b.extras.wide?'wide':b.extras.noBall?'no-ball'+(b.batRuns?' + '+b.batRuns+' off the bat':''):b.batRuns===4?'four':b.batRuns===6?'six':b.batRuns===0?'dot ball':b.batRuns+' run'+(b.batRuns===1?'':'s'))
 }
 let database: Promise<IDBDatabase> | undefined
 function db() {
@@ -45,12 +45,15 @@ async function save(s:PublicState,recoveryCursor?:number) {
     t.oncomplete=()=>resolve(); t.onerror=()=>reject(t.error)
   })
 }
+export class ApiError extends Error {
+  constructor(public status:number,message:string) { super(message) }
+}
 export async function api<T=any>(path:string, body?:unknown, token?:string):Promise<T> {
   const r=await fetch('/api'+path,{method:body===undefined?'GET':'POST',
     headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},
     ...(body===undefined?{}:{body:JSON.stringify(body)})})
   const data=await r.json()
-  if (!r.ok) throw Error(r.status===429?'Too many messages. Try again in '+(r.headers.get('Retry-After')||'10')+' seconds.':data.error||'Request failed')
+  if (!r.ok) throw new ApiError(r.status,r.status===429?'Too many messages. Try again in '+(r.headers.get('Retry-After')||'10')+' seconds.':data.error||'Request failed')
   return data
 }
 export function useLive(onNotice:(v:any)=>void) {

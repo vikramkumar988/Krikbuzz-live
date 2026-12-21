@@ -25,7 +25,7 @@ async function fan(){
 }
 assert.equal((await req('/matches/demo/snapshot')).body.aiEnabled,true)
 const a=await fan(),b=await fan(),c=await fan()
-const high=(await req('/matches')).body[0].latestSeq
+const high=(await req('/matches')).body.find(m=>m.id==='demo').latestSeq
 const url=new URL('/ws?matchId=demo&since='+high,base);url.protocol='ws:'
 const ws=new WebSocket(url), notices=[]
 ws.onmessage=({data})=>{const x=JSON.parse(data);if(x.type==='chat')notices.push(x.message)}
@@ -61,11 +61,11 @@ try {
     const admin=await req('/auth/login',{email:process.env.TEST_ADMIN_EMAIL,password:process.env.TEST_ADMIN_PASSWORD})
     assert.equal(admin.status,200)
     const token=admin.body.token
-    const initial=(await req('/matches')).body[0]
+    const initial=(await req('/matches')).body.find(m=>m.id==='demo')
     let last=initial
     for(let i=0;i<100&&last.cycleId===initial.cycleId&&last.innings===initial.innings;i++){
       assert.equal((await req('/matches/demo/simulate',{},token)).status,200)
-      last=(await req('/matches')).body[0]
+      last=(await req('/matches')).body.find(m=>m.id==='demo')
     }
     assert.ok(last.cycleId!==initial.cycleId||last.innings!==initial.innings,'innings did not close')
     const top=await req('/matches/demo/ask',{question:'Who is the top scorer?'},c)

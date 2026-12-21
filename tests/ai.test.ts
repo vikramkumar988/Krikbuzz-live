@@ -26,4 +26,5 @@ test('provider fails closed and validates structured responses',async()=>{
 test('factual fallback uses recorded outcomes',()=>{
   assert.equal(line({striker:'Asha',wicket:false,extras:{wide:1,noBall:0},batRuns:0}),'Asha · wide')
   assert.equal(line({striker:'Asha',wicket:true,extras:{wide:0,noBall:0},batRuns:0}),'Asha · wicket')
+  assert.equal(line({striker:'Asha',wicket:false,extras:{wide:0,noBall:1},batRuns:2}),'Asha · no-ball + 2 off the bat')
 })

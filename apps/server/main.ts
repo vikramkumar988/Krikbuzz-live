@@ -127,8 +127,12 @@ app.post('/api/matches/:id/chat',async req=>{
   const u=await requireUser(req), id=await matchId(req.params)
   const b=parse(z.object({text:z.string().trim().min(1).max(500),requestId:z.string().uuid().optional()}),req.body)
   if (b.requestId) {
-    const old=(await pool.query('SELECT id,text,created_at FROM chat WHERE user_id=$1 AND request_id=$2',[u.id,b.requestId])).rows[0]
-    if (old) return {message:{...old,name:u.name}}
+    const old=(await pool.query('SELECT id,text,created_at,match_id FROM chat WHERE user_id=$1 AND request_id=$2',[u.id,b.requestId])).rows[0]
+    if (old) {
+      if (old.match_id!==id || old.text!==b.text) throw new HttpError(409,'Request ID already used')
+      const {match_id,...message}=old
+      return {message:{...message,name:u.name}}
+    }
   }
   await admitChat(u.id)
   await moderate(b.text)
@@ -137,11 +141,13 @@ app.post('/api/matches/:id/chat',async req=>{
     await c.query('SELECT pg_advisory_xact_lock(73148)')
     const row=(await c.query('INSERT INTO chat(match_id,user_id,text,request_id) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,request_id) DO NOTHING RETURNING id,text,created_at',[id,u.id,b.text,b.requestId??null])).rows[0]
     if (!row) {
-      const old=(await c.query('SELECT id,text,created_at FROM chat WHERE user_id=$1 AND request_id=$2',[u.id,b.requestId])).rows[0]
-      return {...old,name:u.name}
+      const old=(await c.query('SELECT id,text,created_at,match_id FROM chat WHERE user_id=$1 AND request_id=$2',[u.id,b.requestId])).rows[0]
+      if (old.match_id!==id || old.text!==b.text) throw new HttpError(409,'Request ID already used')
+      const {match_id,...message}=old
+      return {...message,name:u.name}
     }
     const msg={...row,name:u.name}
-    await notice(c,{type:'chat',message:msg})
+    await notice(c,{type:'chat',message:msg},id)
     return msg
   })
   await hub.notify()
@@ -199,17 +205,30 @@ if (production) app.get('/*',async (req,reply)=>{
   return reply.sendFile('index.html')
 })
 await hub.start()
-let ticking=false, working=false
+let ticking=false
 const tick=setInterval(async()=>{
   if (ticking || process.env.TICK_ENABLED==='0') return
   ticking=true
   try { if (await writeBall()) await hub.notify() } catch(e) { console.error('Tick failed',(e as Error).message) } finally { ticking=false }
 },100)
-const worker=setInterval(async()=>{
-  if (working || process.env.WORKER_ENABLED==='0') return
-  working=true
-  try { await workOne(hub);await workPush() } catch(e) { console.error('Worker failed',(e as Error).message) } finally { working=false }
+const concurrency=Math.max(1,Math.min(8,Number(process.env.AI_WORKER_CONCURRENCY)||6))
+const workers=Array.from({length:concurrency},()=>{
+  let busy=false
+  return setInterval(async()=>{
+    if (busy || process.env.WORKER_ENABLED==='0' || !aiEnabled()) return
+    busy=true
+    try { await workOne(hub) } catch(e) { console.error('AI worker failed',(e as Error).message) } finally { busy=false }
+  },500)
+})
+let pushing=false
+const pushWorker=setInterval(async()=>{
+  if (pushing || process.env.WORKER_ENABLED==='0' || !pushEnabled()) return
+  pushing=true
+  try { await workPush() } catch(e) { console.error('Push worker failed',(e as Error).message) } finally { pushing=false }
 },500)
-app.addHook('onClose',async()=>{clearInterval(tick);clearInterval(worker);await hub.close();await pool.end()})
+app.addHook('onClose',async()=>{
+  clearInterval(tick);for(const worker of workers)clearInterval(worker);clearInterval(pushWorker)
+  await hub.close();await pool.end()
+})
 for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal,()=>void app.close().then(()=>process.exit(0)))
 await app.listen({port:Number(process.env.PORT||3000),host:process.env.HOST||'0.0.0.0'})

@@ -4,7 +4,9 @@ import { readFile, readdir } from 'node:fs/promises'
 import { newMatch } from '../../packages/cricket/engine.js'
 
 pg.types.setTypeParser(20, Number)
-export const pool = new pg.Pool({connectionString:process.env.DATABASE_URL || 'postgres://krikbuzz@127.0.0.1:55433/krikbuzz', max:12,connectionTimeoutMillis:5000})
+const requestedPoolMax=Number(process.env.DB_POOL_MAX||12)
+export const pool = new pg.Pool({connectionString:process.env.DATABASE_URL || 'postgres://krikbuzz@127.0.0.1:55433/krikbuzz',
+  max:Number.isSafeInteger(requestedPoolMax)&&requestedPoolMax>0?Math.min(requestedPoolMax,50):12,connectionTimeoutMillis:5000})
 export async function transaction<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
   const c = await pool.connect()
   try { await c.query('BEGIN'); const result = await fn(c); await c.query('COMMIT'); return result }

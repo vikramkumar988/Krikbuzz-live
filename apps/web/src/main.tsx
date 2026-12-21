@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { api, useLive, label, ballRuns, factualLine, type Ball, type PublicState, type Recap } from './live'
+import { api, ApiError, useLive, label, ballRuns, factualLine, type Ball, type PublicState, type Recap } from './live'
 import { battingTeam, teams, overs, bowlerIndex } from '../../../packages/cricket/engine'
 import './style.css'
 
@@ -53,6 +53,8 @@ function App() {
   const addMessage=(m:Message)=>setMessages(old=>[...old.filter(x=>x.id!==m.id),m].sort((a,b)=>a.id-b.id).slice(-200))
   const {state,status,error,recap,progress,clearRecap}=useLive(e=>{if(e.type==='chat')addMessage(e.message)})
   const target=state?.nextPrediction
+  const targetKey=target?JSON.stringify(target):''
+  const currentTarget=useRef(targetKey);currentTarget.current=targetKey
   useEffect(()=>{
     const scroll=()=>setCompact((document.querySelector('.score-panel')?.getBoundingClientRect().bottom??999)<60)
     window.addEventListener('scroll',scroll,{passive:true});return ()=>window.removeEventListener('scroll',scroll)
@@ -81,7 +83,15 @@ function App() {
   useEffect(()=>{if(auth)document.querySelector<HTMLElement>('.modal input')?.focus()},[authMode])
   useEffect(()=>{
     if (!token) {setUser(null);return}
-    void api<{user:User}>('/auth/me',undefined,token).then(r=>setUser(r.user)).catch(()=>{setToken('');sessionStorage.removeItem('kb-token');setUser(null)})
+    let active=true
+    const verifySession=()=>{
+      void api<{user:User}>('/auth/me',undefined,token).then(r=>{if(active)setUser(r.user)}).catch(e=>{
+        if(active&&e instanceof ApiError&&e.status===401){setToken('');sessionStorage.removeItem('kb-token');setUser(null)}
+      })
+    }
+    verifySession()
+    window.addEventListener('online',verifySession)
+    return ()=>{active=false;window.removeEventListener('online',verifySession)}
   },[token])
   useEffect(()=>{
     if (status!=='Live') return
@@ -132,8 +142,9 @@ function App() {
   async function submitPrediction() {
     if (!target || !bucket || needAuth()) return
     setBusy(true)
-    try {await api('/matches/demo/predictions',{innings:target.innings,over:target.over,cycleId:target.cycleId,bucket},token);setPredictionMsg('Prediction accepted.');setMine((await api<{predictions:any[]}>('/matches/demo/predictions/me',undefined,token)).predictions)}
-    catch(e){setPredictionMsg((e as Error).message)} finally{setBusy(false)}
+    const submittedTarget=targetKey
+    try {await api('/matches/demo/predictions',{innings:target.innings,over:target.over,cycleId:target.cycleId,bucket},token);if(currentTarget.current===submittedTarget)setPredictionMsg('Prediction accepted.');setMine((await api<{predictions:any[]}>('/matches/demo/predictions/me',undefined,token)).predictions)}
+    catch(e){if(currentTarget.current===submittedTarget)setPredictionMsg((e as Error).message)} finally{setBusy(false)}
   }
   async function sendChat(e:React.FormEvent) {
     e.preventDefault(); if(!draft.trim()||needAuth())return
@@ -424,7 +435,7 @@ function Scorecard({state,selection,setSelection,selectOver}:{state:PublicState;
       {s.bowlers.map((b,i)=>({b,i})).filter(({b})=>b.legal||b.runs).map(({b,i})=><tr key={i}><th>{teams[1-opt.team].players[i]}</th><td>{overs(b.legal)}</td><td>{b.runs}</td><td>{b.wickets}</td></tr>)}
     </tbody></table></div>
     {m.result&&<p className="target-line">Last result · {m.result}</p>}
-    {Object.values(state.summaries).slice(-1).map((r:any)=><div className="summary" key={r.seq}><h3>Innings highlights</h3>{r.highlights?.map((h:any)=><p key={h.seq}>#{h.seq} · {h.text}</p>)}</div>)}
+    {Object.entries(state.summaries).slice(-1).map(([seq,r]:[string,any])=><div className="summary" key={seq}><h3>Innings highlights</h3>{r.highlights?.map((h:any)=><p key={h.id}>#{h.seq} · {h.text}</p>)}</div>)}
   </div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

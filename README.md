@@ -25,6 +25,8 @@ For a local Node development server, install Node 24, start `docker compose up -
 
 ## AI and notifications
 
+`AI_WORKER_CONCURRENCY` controls concurrent commentary and summary jobs per instance. It defaults to 6 and is capped at 8. Push runs independently. `DB_POOL_MAX` controls the PostgreSQL pool per instance, defaults to 12 and is capped at 50. Size the database connection limit for all replicas and workers.
+
 Without a provider, score events continue normally. Ask and chat fail closed with a retryable 503. The feed labels factual score events and AI commentary separately. No model calls are made unless `AI_ENABLED=1` and both `OPENAI_API_KEY` and `OPENAI_MODEL` are set.
 
 Provide a server-side OpenAI API key and a model supporting JSON chat completions, such as `gpt-4o-mini`. Set a spending limit and verify quota before enabling it. Continuous commentary generates approximately 36,000 requests per day at the default cadence, plus chat, Ask and summaries. Enabling the provider can incur charges. Set these values in ignored .env or a hosting secret store and rebuild/restart the service as appropriate. Never put keys in client code or commit them.
@@ -86,6 +88,8 @@ After `npm run build`, run `node tools/domain-proof-check.mjs` against a local P
 With the local app running, `node tools/recovery-browser-check.mjs`, `node tools/voice-browser-check.mjs` and `node tools/push-browser-check.mjs` exercise interrupted recovery, a simulated speech API and synthetic browser push events. These checks do not verify physical microphone capture or external push delivery.
 
 ## Release and recovery
+
+The independent local evaluation runner is `node tools/evaluate-local.mjs` after `npm run build`. Set `TEST_PG_ADMIN_URL` to a local PostgreSQL administrative connection ending in `/postgres`. The runner creates and drops its own uniquely named test databases. Set `EVAL_REDIS_BIN` to a local Redis executable to include a loopback outage test. Set `EVAL_QUICK=1` to skip the timed 50-client probes. Browser checks require a compatible Playwright browser. Set `EVAL_BROWSER=0` to skip them. Results default to `evidence/independent`.
 
 No public deployment has been made. For an authorized host, use the Docker image with a private `DATABASE_URL`, `REDIS_URL`, `PORT` and server secrets. Terminate HTTPS at an upgrade-capable proxy and forward `/ws` with HTTP/1.1 upgrade headers. Keep at least one writer running without visitors. Check `/api/ready` and the public probes after deployment.
 

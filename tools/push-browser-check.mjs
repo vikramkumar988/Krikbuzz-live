@@ -20,23 +20,31 @@ try {
   const end=Date.now()+20000
   while(!registrations.has(scope)&&Date.now()<end)await page.waitForTimeout(100)
   assert.ok(registrations.has(scope),'service worker registration missing')
+  const worker=context.serviceWorkers()[0]
+  assert.ok(worker,'service worker missing')
+  await worker.evaluate(()=>{
+    globalThis.__pushEvents=0;globalThis.__showCalls=0
+    self.addEventListener('push',()=>globalThis.__pushEvents++)
+    const show=ServiceWorkerRegistration.prototype.showNotification
+    ServiceWorkerRegistration.prototype.showNotification=function(...args){
+      globalThis.__showCalls++;return show.apply(this,args)
+    }
+  })
   async function push(seq){
     await cdp.send('ServiceWorker.deliverPushMessage',{origin:new URL(base).origin,
       registrationId:registrations.get(scope),data:JSON.stringify({seq,body:'Synthetic wicket '+seq})})
   }
-  const notifications=()=>page.evaluate(async()=>{
-    const reg=await navigator.serviceWorker.ready
-    return (await reg.getNotifications()).map(n=>n.tag).sort()
-  })
   await push(101)
   await page.waitForFunction(async()=>((await (await navigator.serviceWorker.ready).getNotifications()).some(n=>n.tag==='demo-101')))
-  // The OS can dismiss earlier notifications at any time. Close the first
-  // explicitly, then verify duplicate and older pushes do not show it again.
+  // Count service-worker display calls because OS notification lists can lag.
   await page.evaluate(async()=>{for(const n of await (await navigator.serviceWorker.ready).getNotifications())n.close()})
   await push(101);await push(100)
+  for(let i=0;i<100&&await worker.evaluate(()=>globalThis.__pushEvents)<3;i++)await page.waitForTimeout(100)
   await page.waitForTimeout(500)
-  assert.deepEqual(await notifications(),[])
+  assert.equal(await worker.evaluate(()=>globalThis.__pushEvents),3)
+  assert.equal(await worker.evaluate(()=>globalThis.__showCalls),1)
   await push(102)
   await page.waitForFunction(async()=>((await (await navigator.serviceWorker.ready).getNotifications()).some(n=>n.tag==='demo-102')))
+  assert.equal(await worker.evaluate(()=>globalThis.__showCalls),2)
   console.log('PASS synthetic browser push events, duplicate and stale suppression. No external push delivery tested.')
 } finally {await browser.close()}

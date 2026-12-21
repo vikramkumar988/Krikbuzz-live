@@ -60,7 +60,7 @@ export class Hub {
         if (!rows.length) throw Error('Missing durable ball')
         for (const b of rows) { this.last=b.seq; this.broadcastBall(b) }
       }
-      const r = await pool.query('SELECT id,payload FROM notifications WHERE id>$1 ORDER BY id LIMIT 500',[this.notice])
+      const r = await pool.query("SELECT id,payload FROM notifications WHERE match_id='demo' AND id>$1 ORDER BY id LIMIT 500",[this.notice])
       for (const row of r.rows) {
         this.notice=row.id
         for (const p of this.peers) if (!p.buffering) void send(p.socket,row.payload).catch(()=>p.socket.close())

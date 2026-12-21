@@ -152,6 +152,14 @@ try {
   await workOne({notify:async()=>{}})
   const leases=(await pool.query("SELECT seq,status,attempts FROM jobs WHERE kind='commentary' AND seq IN (1,2) ORDER BY seq")).rows
   assert.deepEqual(leases,[{seq:1,status:'failed',attempts:4},{seq:2,status:'done',attempts:2}])
+  const summaryJob=(await pool.query("UPDATE jobs SET status='pending',available_at=now() WHERE id=(SELECT min(id) FROM jobs WHERE kind='summary') RETURNING id,seq")).rows[0]
+  assert.ok(summaryJob)
+  await workOne({notify:async()=>{}})
+  const summary=(await pool.query('SELECT status,result FROM jobs WHERE id=$1',[summaryJob.id])).rows[0]
+  assert.equal(summary.status,'done')
+  assert.equal(summary.result.highlights.length,3)
+  assert.equal(new Set(summary.result.highlights.map(h=>h.id)).size,3)
+  assert.ok(summary.result.highlights.every(h=>h.seq<=summaryJob.seq))
   process.env.AI_ENABLED='0'
   // Subscription storage and opt-out are local only. No push endpoint is contacted.
   const keys=webpush.generateVAPIDKeys()

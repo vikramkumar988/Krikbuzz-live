@@ -15,8 +15,9 @@ try {
   await a.getByText('Predict the over').waitFor()
   await b.getByLabel('Live scoreboard').waitFor()
   await Promise.all([a,b].map(p=>p.locator('.connection.online').waitFor()))
-  await a.screenshot({path:'evidence/desktop.png'})
-  await b.screenshot({path:'evidence/mobile.png'})
+  const output=process.env.EVAL_SCREENSHOT_DIR||'evidence'
+  await a.screenshot({path:output+'/desktop.png'})
+  await b.screenshot({path:output+'/mobile.png'})
   assert.equal(await b.evaluate(()=>document.documentElement.scrollWidth),390)
   await a.getByRole('button',{name:'Sign in'}).click()
   await a.getByRole('button',{name:'Create an account'}).click()

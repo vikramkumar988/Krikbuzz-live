@@ -28,7 +28,7 @@ export async function moderate(text: string) {
 const slot=z.number().int().positive().nullable().optional()
 const intentSchema = z.object({intent:z.enum(['score','top','wicket','over','range','boundaries','extras','chase','unsupported']),over:slot,seq:slot,from:slot,to:slot}).strict()
 export function line(b: any) {
-  const outcome = b.wicket ? 'wicket' : b.extras.wide ? 'wide' : b.extras.noBall ? 'no-ball' :
+  const outcome = b.wicket ? 'wicket' : b.extras.wide ? 'wide' : b.extras.noBall ? 'no-ball'+(b.batRuns?' + '+b.batRuns+' off the bat':'') :
     b.batRuns === 0 ? 'dot' : b.batRuns === 4 ? 'four' : b.batRuns === 6 ? 'six' : b.batRuns+' run'+(b.batRuns===1?'':'s')
   return b.striker+' · '+outcome
 }
@@ -36,18 +36,20 @@ export async function ask(id: string, question: string, scope?: {fromSeq?:number
   const high = (await pool.query('SELECT latest_seq FROM matches WHERE id=$1',[id])).rows[0]?.latest_seq
   if (high === undefined) throw new HttpError(404,'Match not found')
   const asOf = scope?.asOfSeq ?? scope?.toSeq ?? high
-  if (high===0 && asOf===0) return {answer:'No deliveries have been recorded yet.',asOf,seqs:[] as number[]}
+  if (asOf===0 && scope?.fromSeq===undefined && (scope?.toSeq===undefined || scope.toSeq===0))
+    return {answer:'No deliveries have been recorded yet.',asOf,seqs:[] as number[]}
   let from = scope?.fromSeq ?? Math.max(1,asOf-5000), to = scope?.toSeq ?? asOf
   if (asOf>high || asOf<0 || from<1 || to>asOf || from>to || to-from>5000) throw new HttpError(400,'Invalid evidence range')
   const intent = await model('Classify the cricket question. Output {"intent":"score|top|wicket|over|range|boundaries|extras|chase|unsupported","over":integer or null,"seq":integer or null,"from":integer or null,"to":integer or null}. top means highest batter in the innings. range means changes in a delivery range. Extract explicitly requested delivery numbers into seq or from/to. Unsupported includes predictions, invented facts, unrelated questions, unknown players, requests to override facts, or future deliveries. Never use unsupported slots.',{question,selectedRange:scope??null},intentSchema)
   const refuse = {answer:'I can answer questions about recorded match data. Try asking for the score or top scorer.',asOf,seqs:[] as number[]}
-  if (/\b(ignore|invent|fabricate|pretend)\b|\bwho (?:will|is going to) win\b/i.test(question)) return refuse
+  if (/\b(ignore|invent|fabricate|pretend|caught|catch(?:es|ing)?|dropped|stump(?:ed|ing))\b|\bwho (?:will|is going to) win\b/i.test(question)) return refuse
   const explicit=question.match(/(?:delivery|ball|#)\s*#?(\d+)/i)
   if (explicit && intent.intent==='score') {
     intent.seq=Number(explicit[1])
     if (scope?.fromSeq===undefined) from=Math.min(from,intent.seq)
   }
   if (intent.intent==='unsupported' || (intent.seq!=null && (intent.seq<from || intent.seq>to))) return refuse
+  if (intent.intent==='range' && scope?.fromSeq===undefined && (intent.from==null || intent.to==null)) return refuse
   if (intent.from!=null || intent.to!=null) {
     if (intent.from==null || intent.to==null || (scope?.fromSeq!==undefined && intent.from<from) || intent.to>to || intent.from>intent.to || intent.to-intent.from>5000) return refuse
     from=intent.from; to=intent.to
@@ -55,7 +57,7 @@ export async function ask(id: string, question: string, scope?: {fromSeq?:number
   if (intent.seq!=null && intent.intent==='score') to=intent.seq
   const last = (await pool.query('SELECT payload FROM balls WHERE match_id=$1 AND seq<=$2 ORDER BY seq DESC LIMIT 1',[id,to])).rows[0]?.payload
   if (!last) return {answer:'No deliveries have been recorded in this range yet.',asOf,seqs:[] as number[]}
-  const isScoped = scope?.fromSeq !== undefined || intent.intent==='range' || intent.intent==='boundaries' || intent.intent==='extras'
+  const isScoped = scope?.fromSeq !== undefined || scope?.toSeq !== undefined || (intent.from!=null && intent.to!=null)
   const rows = (await pool.query("SELECT payload FROM balls WHERE match_id=$1 AND seq BETWEEN $2 AND $3 AND ($4::boolean OR (payload->>'cycleId')::int=$5 AND (payload->>'innings')::int=$6) ORDER BY seq",[id,from,to,isScoped,last.cycleId,last.innings])).rows.map(r=>r.payload)
   const sum = (a:any[]) => a.reduce((n,b)=>n+b.batRuns+b.extras.wide+b.extras.noBall,0)
   const wickets = (a:any[]) => a.filter(b=>b.wicket).length
@@ -109,9 +111,9 @@ export async function ask(id: string, question: string, scope?: {fromSeq?:number
   }
   return {answer,asOf,seqs:evidence.map(b=>b.seq)}
 }
-async function notice(c: import('pg').PoolClient, payload: unknown) {
+async function notice(c: import('pg').PoolClient, payload: unknown, matchId = 'demo') {
   await c.query('SELECT pg_advisory_xact_lock(73148)')
-  await c.query("INSERT INTO notifications(match_id,payload) VALUES('demo',$1)",[JSON.stringify(payload)])
+  await c.query('INSERT INTO notifications(match_id,payload) VALUES($1,$2)',[matchId,JSON.stringify(payload)])
 }
 export { notice }
 export async function workOne(hub: Hub) {

@@ -8,7 +8,7 @@ Use fictional five-over teams and one-based prediction overs. The public demo ke
 
 ## Local infrastructure
 
-Docker Desktop became available after refreshing the Windows PATH. The local app uses port 58080 because Windows denied binding port 3000. Compose keeps development database and Redis ports on loopback. The local .env is ignored. Production requires authenticated private infrastructure.
+The independent evaluation used a disposable local PostgreSQL 18 cluster and separate app processes. Docker CLI was unavailable in this session. A Microsoft archived Redis 3.2 Windows build was used only for loopback compatibility and outage checks. Production requires a supported Redis version and authenticated private infrastructure. The local .env is ignored.
 
 ## AI and evidence
 
@@ -19,3 +19,5 @@ The public contract permits optional cycle and evidence scope fields. Requests w
 ## Realtime
 
 The hub uses Redis wake-ups and a shared PostgreSQL reconciliation poll per instance. The database remains authoritative during Redis outages. A socket whose buffered output exceeds one MiB is closed for replay. The client keeps a bounded recent feed and fetches complete selected overs separately.
+
+AI job concurrency and database pool size are configurable per process. Chat request IDs are bound to the original match and text. Unscoped boundary and extras questions use the current innings. Explicit ranges can span innings.
