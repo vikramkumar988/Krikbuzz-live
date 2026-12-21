@@ -1,0 +1,90 @@
+# Krikbuzz Live
+
+A simulated five-over cricket match centre with a durable live feed, reconnect recaps, predictions, moderated chat and grounded AI questions. The public match runs continuously while the server is running.
+
+## Start locally
+
+Docker Desktop with Compose is the simplest path.
+
+```sh
+cp .env.example .env
+docker compose up --build -d
+```
+
+Open `http://localhost:3000`. On PowerShell use `Copy-Item .env.example .env`. Change `APP_PORT` in .env if Windows reserves the port. This workspace currently uses port 58080 in its ignored local .env. The database and Redis bind to loopback on ports 55433 and 56379. Compose creates a persistent PostgreSQL volume. Stopping the services preserves it.
+
+```sh
+docker compose ps
+docker compose logs -f app
+docker compose stop
+```
+
+The Compose database uses trust authentication for local development only. A public deployment needs a private PostgreSQL service with authenticated TLS connections and a protected Redis service. Never expose these development ports publicly.
+
+For a local Node development server, install Node 24, start `docker compose up -d db redis`, then run `npm ci` and `npm run dev`. Set `PORT` and `HOST` if the default listener is unavailable. The development server serves Vite and the API on the same origin. For a production build use `npm run build` and `npm start`.
+
+## AI and notifications
+
+Without a provider, score events continue normally. Ask and chat fail closed with a retryable 503. The feed labels factual score events and AI commentary separately. No model calls are made unless `AI_ENABLED=1` and both `OPENAI_API_KEY` and `OPENAI_MODEL` are set.
+
+Provide a server-side OpenAI API key and a model supporting JSON chat completions, such as `gpt-4o-mini`. Set a spending limit and verify quota before enabling it. Continuous commentary generates approximately 36,000 requests per day at the default cadence, plus chat, Ask and summaries. Enabling the provider can incur charges. Set these values in ignored .env or a hosting secret store and rebuild/restart the service as appropriate. Never put keys in client code or commit them.
+
+`OPENAI_BASE_URL` defaults to the OpenAI v1 endpoint. Change it only for a trusted compatible service. The isolated fixture uses a local endpoint and is never evidence of a real model run.
+
+Jobs created while AI is disabled are marked unavailable. Enabling AI processes new deliveries. Historical jobs require a deliberate requeue after reviewing the expected cost. Run `npm run ai:smoke` only after setting `CONFIRM_AI_SPEND=1` and authorizing provider charges.
+
+For push, configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on the server. A subject can be a mailto address. The browser requires a secure context, notification permission and a supported push service. Localhost is a secure context in supported browsers. Use Manage alerts to subscribe or unsubscribe. Background device delivery remains unverified until tested on a supported device.
+
+## Accounts and administration
+
+Public reads need no account. Signup always creates a fan. Prediction, chat and Ask require a bearer session. The browser keeps its token in session storage and never caches it in the service worker.
+
+To provision an admin, set `ADMIN_EMAIL` and a 12-character-or-longer `ADMIN_PASSWORD` in the local process environment. With Node run `npm run admin`. In Compose use `docker compose exec -T -e ADMIN_EMAIL -e ADMIN_PASSWORD app node dist/server/apps/server/admin.js` with those environment variables already set in the shell. Sign in and open `/admin`. Clear the shell variables afterward. Admin simulation uses the same durable writer as the timer.
+
+## API and socket examples
+
+The full surface is described in [OpenAPI](openapi.yaml). Examples below use the default port.
+
+```sh
+curl http://localhost:3000/api/health
+curl http://localhost:3000/api/matches
+curl 'http://localhost:3000/api/matches/demo/balls?since=0'
+curl -X POST http://localhost:3000/api/auth/signup -H 'Content-Type: application/json' -d '{"email":"fan@example.test","password":"replace-with-a-local-password","name":"Fan"}'
+curl -X POST http://localhost:3000/api/matches/demo/predictions -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"innings":1,"over":2,"bucket":"6-10"}'
+curl -X POST http://localhost:3000/api/matches/demo/ask -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"question":"Who is the top scorer?"}'
+```
+
+Use the current `nextPrediction` from match metadata for a prediction. The example target can expire before submission. Optional `cycleId` rejects stale targets across cycles. A native WebSocket connects to `/ws?matchId=demo&since=42`. Ball messages are strictly after the cursor. A `replay_complete` control message identifies the pinned replay boundary. Chat and AI updates use separate message types.
+
+## Verification
+
+```sh
+npm test
+npm run build
+node tools/check-oracle.mjs
+node krikbuzz/checks/public.mjs http://localhost:3000
+node krikbuzz/checks/live.mjs http://localhost:3000 5 5
+node tools/contract-check.mjs http://localhost:3000
+```
+
+Run `node krikbuzz/checks/live.mjs http://localhost:3000 50 100` for the longer local sample. The probe takes about four minutes and depends on synchronized clocks. The independent scripts are unchanged.
+
+For the two-instance test, run `docker compose --profile replicas up --build -d`. The proxy listens on `PROXY_PORT` and the second node on `REPLICA_PORT`. Set `APP_A`, `APP_B` and `APP_PROXY` to the corresponding URLs before running `node tools/replica-check.mjs`. Setting `TEST_REDIS_OUTAGE=1` interrupts and restarts this Compose project’s Redis service. Use this only on the local test stack.
+
+The browser check uses Playwright with an installed Edge browser on Windows. Set `BROWSER_PATH` to a compatible Chromium executable on other systems. Run `node tools/browser-check.mjs http://localhost:3000` to capture screenshots and test signup, prediction, scorecard and offline recovery.
+
+The isolated AI fixture requires a separate `krikbuzz_fixture` database. Create it with `docker compose exec -T db createdb -U krikbuzz krikbuzz_fixture`, then run `docker compose --profile fixture up --build -d app-fixture`. Set `FIXTURE_PORT` if needed. The fixture check accepts temporary `TEST_ADMIN_EMAIL` and `TEST_ADMIN_PASSWORD` after provisioning that account in app-fixture with the admin command. The fixture exercises integration only. It cannot establish real model quality or quota.
+
+See [evidence](evidence/results.md), [status](STATUS.md), and [requirements](REQUIREMENTS_TRACKER.md) for measured results and open checks.
+
+## Release and recovery
+
+No public deployment has been made. For an authorized host, use the Docker image with a private `DATABASE_URL`, `REDIS_URL`, `PORT` and server secrets. Terminate HTTPS at an upgrade-capable proxy and forward `/ws` with HTTP/1.1 upgrade headers. Keep at least one writer running without visitors. Check `/api/ready` and the public probes after deployment.
+
+Migrations run under a database advisory lock and never reset the match. Back up PostgreSQL before release using your provider’s backup mechanism or `pg_dump`. Restore into a separate database and verify before switching traffic. Keep the previous compatible image available for rollback. Additive migrations remain in place when rolling back the app.
+
+## Walkthrough
+
+Start with `packages/cricket/engine.ts` and follow `applyDelivery` into `advance`. The writer in `apps/server/writer.ts` locks the match row and commits each ball before publication. The hub in `apps/server/hub.ts` replays through a pinned high-water mark and drains buffered events. The browser’s `useLive` stores public state and its cursor together.
+
+For invented stats, follow `ask` in `apps/server/ai.ts`. The model selects an allowed intent and the server computes the answer from recorded balls. At 100,000 fans, measure socket memory, network throughput, event-loop lag and send queues first. Fifty local clients do not establish capacity at that scale.

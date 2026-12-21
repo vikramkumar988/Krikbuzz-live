@@ -1,0 +1,154 @@
+import { advance, describeMatch, type Delivery } from '../../../packages/cricket/engine'
+export type Ball = {
+  type:'ball'; matchId:string; seq:number; recordedAtMs:number; cycleId:number; innings:number; over:number
+  striker:string; nonStriker:string; bowler:string; battingTeam:string; bowlingTeam:string
+  batRuns:number; extras:{wide:number;noBall:number}; wicket:boolean; legalBalls:number
+  scoreAfter:{runs:number;wickets:number;legal:number;overs:string;crr:number|null}; inningsDone:boolean
+}
+export type MatchView = ReturnType<typeof describeMatch>
+export type PublicState = MatchView & {balls:Ball[]; lines:Record<number,string>; summaries:Record<number,any>; aiEnabled:boolean}
+export type Recap = {from:number;to:number;count:number;runs:number;wickets:number;groups:{cycleId:number;innings:number;runs:number;wickets:number;count:number}[]}
+export const ballRuns = (b:Ball) => b.batRuns+b.extras.wide+b.extras.noBall
+export const label = (b:Ball) => b.wicket?'W':b.extras.wide?'Wd':b.extras.noBall?'Nb'+(b.batRuns?'+'+b.batRuns:''):String(b.batRuns)
+export function factualLine(b:Ball) {
+  return b.striker+' · '+(b.wicket?'wicket':b.extras.wide?'wide':b.extras.noBall?'no-ball':b.batRuns===4?'four':b.batRuns===6?'six':b.batRuns===0?'dot ball':b.batRuns+' run'+(b.batRuns===1?'':'s'))
+}
+let database: Promise<IDBDatabase> | undefined
+function db() {
+  return database??=new Promise((resolve,reject)=>{
+    const r=indexedDB.open('krikbuzz-public',1)
+    r.onupgradeneeded=()=>r.result.createObjectStore('snapshots')
+    r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error)
+  })
+}
+async function load(): Promise<PublicState|undefined> {
+  const d=await db()
+  return new Promise((resolve,reject)=>{
+    const r=d.transaction('snapshots').objectStore('snapshots').get('demo')
+    r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error)
+  })
+}
+async function save(s:PublicState) {
+  const d=await db()
+  await new Promise<void>((resolve,reject)=>{
+    const t=d.transaction('snapshots','readwrite')
+    const store=t.objectStore('snapshots'), get=store.get('demo')
+    get.onsuccess=()=>{
+      const old=get.result as PublicState|undefined
+      if(!old||s.latestSeq>=old.latestSeq)store.put({...s,lines:{...old?.lines,...s.lines},summaries:{...old?.summaries,...s.summaries}},'demo')
+    }
+    t.oncomplete=()=>resolve(); t.onerror=()=>reject(t.error)
+  })
+}
+export async function api<T=any>(path:string, body?:unknown, token?:string):Promise<T> {
+  const r=await fetch('/api'+path,{method:body===undefined?'GET':'POST',
+    headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},
+    ...(body===undefined?{}:{body:JSON.stringify(body)})})
+  const data=await r.json()
+  if (!r.ok) throw Error(r.status===429?'Too many messages. Try again in '+(r.headers.get('Retry-After')||'10')+' seconds.':data.error||'Request failed')
+  return data
+}
+export function useLive(onNotice:(v:any)=>void) {
+  const {useEffect,useState,useRef}=ReactHooks
+  const [state,setState]=useState<PublicState|null>(null)
+  const [status,setStatus]=useState('Connecting')
+  const [error,setError]=useState('')
+  const [recap,setRecap]=useState<Recap|null>(null)
+  const noticeRef=useRef(onNotice); noticeRef.current=onNotice
+  useEffect(()=>{
+    let active=true, socket:WebSocket|undefined, current:PublicState|undefined, away:number|undefined
+    let retry:ReturnType<typeof setTimeout>|undefined, attempts=0
+    const commit=(s:PublicState)=>{current=s; if(active)setState(s); void save(s).catch(()=>{})}
+    const makeRecap=async(from:number,to:number)=>{
+      const groups:Recap['groups']=[]
+      let at=from-1, count=0,runs=0,wickets=0
+      while (at<to && active) {
+        const {balls}=await api<{balls:Ball[]}>('/matches/demo/history?since='+at+'&limit=200')
+        if (!balls.length) throw Error('Incomplete recovery')
+        for (const b of balls) {
+          if (b.seq>to) break
+          if (b.seq!==at+1) throw Error('Recovery gap')
+          let g=groups.at(-1)
+          if (!g || g.cycleId!==b.cycleId || g.innings!==b.innings) {
+            g={cycleId:b.cycleId,innings:b.innings,runs:0,wickets:0,count:0}; groups.push(g)
+          }
+          const n=ballRuns(b); g.runs+=n; g.wickets+=Number(b.wicket); g.count++
+          runs+=n; wickets+=Number(b.wicket); count++; at=b.seq
+        }
+      }
+      if(active && at===to)setRecap({from,to,count,runs,wickets,groups})
+    }
+    const schedule=()=>{
+      if (!active) return
+      setStatus(navigator.onLine?'Reconnecting':'Offline')
+      clearTimeout(retry)
+      retry=setTimeout(()=>void connect(),Math.min(10000,700*2**Math.min(attempts++,4))+Math.random()*300)
+    }
+    const connect=async()=>{
+      if (!active) return
+      if (!navigator.onLine) { schedule(); return }
+      try {
+        if (!current) {
+          const snap=await api<MatchView & {balls:Ball[];ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot')
+          if (!active) return
+          const lines:Record<number,string>={},summaries:Record<number,any>={}
+          for (const a of snap.ai) { if(a.kind==='commentary')lines[a.seq]=a.result.text; else summaries[a.seq]=a.result }
+          commit({...snap,lines,summaries})
+        }
+        const url=new URL('/ws',location.href); url.protocol=location.protocol==='https:'?'wss:':'ws:'
+        url.searchParams.set('matchId','demo'); url.searchParams.set('since',String(current!.latestSeq))
+        socket=new WebSocket(url)
+        socket.onopen=()=>{if(active){setStatus('Recovering');setError('');attempts=0}}
+        socket.onmessage=({data})=>{
+          if (!active || !current) return
+          try {
+            const event=JSON.parse(data)
+            if (event.type==='ball') {
+              const b=event as Ball
+              if (b.seq<=current.latestSeq) return
+              if (b.seq!==current.latestSeq+1) throw Error('Sequence gap')
+              const input:Delivery={batRuns:b.batRuns,wide:!!b.extras.wide,noBall:!!b.extras.noBall,wicket:b.wicket}
+              const m=advance(current.state,input).match
+              const lines=Object.fromEntries(Object.entries(current.lines).filter(([n])=>Number(n)>b.seq-240))
+              commit({...current,...describeMatch(m,b.seq),lines,balls:[...current.balls,b].slice(-240)})
+            } else if (event.type==='replay_complete') {
+              setStatus('Live')
+              void api<{ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot').then(snap=>{
+                if(!active||!current)return
+                const lines={...current.lines},summaries={...current.summaries}
+                for(const a of snap.ai){if(a.kind==='commentary')lines[a.seq]=a.result.text;else summaries[a.seq]=a.result}
+                commit({...current,lines,summaries,aiEnabled:snap.aiEnabled})
+              }).catch(()=>{})
+              if (away!==undefined && event.seq>away) {
+                const from=away+1; away=undefined
+                void makeRecap(from,event.seq).catch(()=>setError('Recovery recap could not be loaded.'))
+              } else away=undefined
+            } else if (event.type==='commentary') {
+              commit({...current,lines:{...current.lines,[event.seq]:event.text}})
+            } else if (event.type==='summary') {
+              const summaries=Object.fromEntries(Object.entries({...current.summaries,[event.seq]:event}).slice(-6))
+              commit({...current,summaries})
+            } else noticeRef.current(event)
+          } catch { socket?.close() }
+        }
+        socket.onclose=()=>{
+          if (!active) return
+          away??=current?.latestSeq
+          schedule()
+        }
+        socket.onerror=()=>socket?.close()
+      } catch (e) { if(active){setError((e as Error).message);schedule()} }
+    }
+    const offline=()=>{away??=current?.latestSeq;setStatus('Offline');socket?.close()}
+    const online=()=>{clearTimeout(retry); if (!socket || socket.readyState===WebSocket.CLOSED) void connect()}
+    window.addEventListener('offline',offline); window.addEventListener('online',online)
+    void (async()=>{
+      try { const cached=await load(); if(cached&&active){commit(cached);away=cached.latestSeq} } catch {}
+      if(active) await connect()
+    })()
+    return ()=>{active=false;clearTimeout(retry);socket?.close();window.removeEventListener('offline',offline);window.removeEventListener('online',online)}
+  },[])
+  return {state,status,error,recap,clearRecap:()=>setRecap(null)}
+}
+// Keep the hook imports together for the connection lifecycle.
+import * as ReactHooks from 'react'

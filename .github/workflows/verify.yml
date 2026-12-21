@@ -1,0 +1,44 @@
+name: Verify
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: krikbuzz
+          POSTGRES_DB: krikbuzz
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U krikbuzz -d krikbuzz"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgres://krikbuzz@127.0.0.1:5432/krikbuzz
+      REDIS_URL: redis://127.0.0.1:6379
+      HOST: 127.0.0.1
+      PORT: 3000
+      AI_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: node tools/check-oracle.mjs
+      - name: HTTP and WebSocket checks
+        run: |
+          node dist/server/apps/server/main.js > /tmp/krikbuzz.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3000/api/health && break || sleep 1; done
+          node tools/contract-check.mjs http://127.0.0.1:3000
+          node krikbuzz/checks/public.mjs http://127.0.0.1:3000
+          node krikbuzz/checks/live.mjs http://127.0.0.1:3000 5 5

@@ -1,0 +1,227 @@
+openapi: 3.1.0
+info:
+  title: Krikbuzz Live
+  version: 1.0.0
+  description: Durable simulated cricket and fan interaction API.
+servers:
+  - url: /
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  parameters:
+    MatchId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string}
+    Since:
+      name: since
+      in: query
+      schema: {type: integer, minimum: 0, default: 0}
+  schemas:
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, minLength: 8, maxLength: 128}
+    Ball:
+      type: object
+      required: [type, matchId, seq, recordedAtMs, cycleId, innings, over, striker, nonStriker, bowler, batRuns, extras, wicket, scoreAfter]
+      properties:
+        type: {const: ball}
+        matchId: {type: string}
+        seq: {type: integer, minimum: 1}
+        recordedAtMs: {type: integer, description: Server epoch milliseconds before commit}
+        cycleId: {type: integer}
+        innings: {type: integer, enum: [1, 2]}
+        over: {type: integer, minimum: 1}
+        legalBalls: {type: integer}
+        striker: {type: string}
+        nonStriker: {type: string}
+        bowler: {type: string}
+        batRuns: {type: integer}
+        extras:
+          type: object
+          properties:
+            wide: {type: integer}
+            noBall: {type: integer}
+        wicket: {type: boolean}
+        scoreAfter:
+          type: object
+          properties:
+            runs: {type: integer}
+            wickets: {type: integer}
+            legal: {type: integer}
+            overs: {type: string}
+            crr: {type: [number, "null"]}
+    Prediction:
+      type: object
+      required: [innings, over, bucket]
+      properties:
+        innings: {type: integer, enum: [1, 2]}
+        over: {type: integer, minimum: 1, maximum: 5}
+        cycleId: {type: integer, minimum: 1}
+        bucket: {type: string, enum: ["0-5", "6-10", "11+"]}
+paths:
+  /api/health:
+    get:
+      responses:
+        "200":
+          description: Process health
+          content:
+            application/json:
+              schema: {type: object, properties: {status: {const: ok}}}
+  /api/ready:
+    get:
+      responses:
+        "200": {description: Database reachable}
+  /api/auth/signup:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: "#/components/schemas/Credentials"}
+                - type: object
+                  required: [name]
+                  properties:
+                    name: {type: string, minLength: 2, maxLength: 50}
+      responses:
+        "200": {description: Token and safe user}
+        "409": {description: Email already registered}
+  /api/auth/login:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Credentials"}
+      responses:
+        "200": {description: Token and safe user}
+        "401": {description: Invalid credentials}
+  /api/matches:
+    get:
+      responses:
+        "200": {description: Array of match snapshots with latestSeq and nextPrediction}
+  /api/matches/{id}/balls:
+    parameters:
+      - {$ref: "#/components/parameters/MatchId"}
+      - {$ref: "#/components/parameters/Since"}
+    get:
+      responses:
+        "200":
+          description: All balls strictly after since at a fixed high-water mark
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  balls: {type: array, items: {$ref: "#/components/schemas/Ball"}}
+        "400": {description: Invalid or future cursor}
+        "404": {description: Match not found}
+  /ws:
+    get:
+      description: Native WebSocket upgrade. Ball messages increase by one. A replay_complete message supplies the pinned high-water mark.
+      parameters:
+        - name: matchId
+          in: query
+          required: true
+          schema: {type: string, const: demo}
+        - {$ref: "#/components/parameters/Since"}
+      responses:
+        "101": {description: Switching protocols}
+        "400": {description: Invalid cursor}
+        "404": {description: Match not found}
+  /api/matches/{id}/predictions:
+    parameters:
+      - {$ref: "#/components/parameters/MatchId"}
+    post:
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Prediction"}
+      responses:
+        "200": {description: Accepted prediction and target}
+        "401": {description: Sign in required}
+        "409": {description: Locked or duplicate}
+  /api/matches/{id}/leaderboard:
+    parameters:
+      - {$ref: "#/components/parameters/MatchId"}
+    get:
+      responses:
+        "200": {description: Current cycle rankings}
+  /api/matches/{id}/chat:
+    parameters:
+      - {$ref: "#/components/parameters/MatchId"}
+    get:
+      parameters:
+        - {$ref: "#/components/parameters/Since"}
+      responses:
+        "200": {description: Ordered messages, latest 200 when since is absent}
+    post:
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: {type: string, minLength: 1, maxLength: 500}
+                requestId: {type: string, format: uuid}
+      responses:
+        "200": {description: Approved message}
+        "401": {description: Sign in required}
+        "422": {description: Moderation blocked the message}
+        "429": {description: Rolling rate limit, Retry-After header}
+        "503": {description: Moderation unavailable}
+  /api/matches/{id}/ask:
+    parameters:
+      - {$ref: "#/components/parameters/MatchId"}
+    post:
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: {type: string, minLength: 1, maxLength: 500}
+                scope:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    fromSeq: {type: integer, minimum: 1}
+                    toSeq: {type: integer, minimum: 1}
+                    asOfSeq: {type: integer, minimum: 0}
+      responses:
+        "200":
+          description: Grounded answer with X-As-Of-Seq and X-Source-Seqs headers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answer: {type: string}
+        "400": {description: Invalid scope}
+        "401": {description: Sign in required}
+        "503": {description: AI provider unavailable}
+  /api/matches/{id}/simulate:
+    parameters:
+      - {$ref: "#/components/parameters/MatchId"}
+    post:
+      security: [{bearer: []}]
+      responses:
+        "200": {description: Appended ball}
+        "401": {description: Sign in required}
+        "403": {description: Admin required}
