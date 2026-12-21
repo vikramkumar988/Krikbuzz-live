@@ -128,6 +128,7 @@ try {
     await run('voice-fixture',['tools/voice-browser-check.mjs',c])
     await run('push-fixture',['tools/push-browser-check.mjs',c])
     await run('recovery-browser',['tools/recovery-browser-check.mjs',c])
+    await run('pwa-update',['tools/pwa-update-check.mjs',c])
   }
   await long
   }

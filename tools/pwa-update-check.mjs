@@ -1,0 +1,65 @@
+// Exercises a service-worker update through a local versioned reverse proxy.
+import { createServer, request } from 'node:http'
+import { connect } from 'node:net'
+import { once } from 'node:events'
+import { chromium } from '@playwright/test'
+import { existsSync } from 'node:fs'
+import assert from 'node:assert/strict'
+const upstream=new URL(process.argv[2]||'http://127.0.0.1:3000')
+assert.ok(['localhost','127.0.0.1'].includes(upstream.hostname)&&upstream.protocol==='http:')
+let version=1
+const proxy=createServer((req,res)=>{
+  const upstreamReq=request({hostname:upstream.hostname,port:upstream.port,path:req.url,
+    method:req.method,headers:req.headers},up=>{
+    if(req.url?.split('?')[0]==='/sw.js'&&up.statusCode===200){
+      let body='';up.setEncoding('utf8');up.on('data',d=>body+=d)
+      up.on('end',()=>{
+        const sw=body.replace(/const CACHE='krikbuzz-shell-[^']+'/, "const CACHE='krikbuzz-shell-eval-v"+version+"'")
+        res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store'}).end(sw)
+      })
+    }else{res.writeHead(up.statusCode,up.headers);up.pipe(res)}
+  })
+  upstreamReq.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end()})
+  req.pipe(upstreamReq)
+})
+proxy.on('upgrade',(req,socket,head)=>{
+  const remote=connect(Number(upstream.port||80),upstream.hostname,()=>{
+    const headers=Object.entries(req.headers).map(([k,v])=>k+': '+v).join('\r\n')
+    remote.write(req.method+' '+req.url+' HTTP/'+req.httpVersion+'\r\n'+headers+'\r\n\r\n')
+    if(head.length)remote.write(head)
+    socket.pipe(remote).pipe(socket)
+  })
+  remote.on('error',()=>socket.destroy());socket.on('error',()=>remote.destroy())
+})
+proxy.listen(0,'127.0.0.1');await once(proxy,'listening')
+const base='http://127.0.0.1:'+proxy.address().port
+const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+let browser
+try{
+  browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:existsSync(edge)?{executablePath:edge}:{})})
+  const context=await browser.newContext(),page=await context.newPage()
+  await page.goto(base)
+  await page.locator('.connection.online').waitFor()
+  await page.evaluate(()=>navigator.serviceWorker.ready)
+  await page.waitForFunction(async()=> (await caches.keys()).includes('krikbuzz-shell-eval-v1'))
+  version=2
+  await page.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
+  await page.waitForFunction(async()=>{
+    const keys=await caches.keys()
+    return keys.includes('krikbuzz-shell-eval-v2')&&!keys.includes('krikbuzz-shell-eval-v1')
+  },undefined,{timeout:30000})
+  const keys=await page.evaluate(async()=>{
+    const cache=await caches.open('krikbuzz-shell-eval-v2')
+    return (await cache.keys()).map(r=>new URL(r.url).pathname)
+  })
+  assert.ok(!keys.some(k=>k.startsWith('/api/')),'Private API traffic cached')
+  await context.setOffline(true)
+  await page.reload({waitUntil:'domcontentloaded'})
+  await page.getByLabel('Live scoreboard').waitFor()
+  await context.setOffline(false)
+  await page.locator('.connection.online').waitFor({timeout:30000})
+  console.log('PASS service-worker version update, old cache removal, offline reload and reconnect')
+}finally{
+  await browser?.close()
+  await new Promise(r=>proxy.close(r))
+}
