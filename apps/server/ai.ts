@@ -22,6 +22,9 @@ export async function model<T>(instruction: string, data: unknown, schema: z.Zod
   } catch { throw new HttpError(503,'Invalid AI response. Please retry.') }
 }
 export async function moderate(text: string) {
+  const normalized=text.normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g,'').toLowerCase()
+  if (/\b(?:you(?:'re| are| r)?\s+(?:an?\s+)?(?:idiot|moron|imbecile|loser)|(?:tu|tum|aap)\s+(?:bahut\s+)?(?:bewakoof|bevakoof|pagal))\b/i.test(normalized))
+    throw new HttpError(422,'Message blocked by moderation')
   const verdict = await model('Moderate cricket fan chat. Block targeted abuse, hate, threats, sexual harassment or slurs in any language, including Hinglish. Allow civil criticism. Output {"allowed":boolean}.',{text},z.object({allowed:z.boolean()}).strict())
   if (!verdict.allowed) throw new HttpError(422,'Message blocked by moderation')
 }

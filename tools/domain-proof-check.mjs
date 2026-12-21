@@ -143,6 +143,23 @@ try {
   const settled=(await pool.query('SELECT status,points,actual FROM predictions WHERE user_id=$1 AND cycle_id=$2 AND innings=$3 AND over_no=$4',[userId,target.cycleId,target.innings,target.over])).rows
   if(prediction.prediction)assert.deepEqual(settled,[{status:'settled',points:10,actual:1}])
   else assert.deepEqual(settled,[])
+  const fans=await Promise.all(['Rank one','Rank two'].map(name=>post('/auth/signup',{
+    email:randomUUID()+'@example.test',password:randomUUID(),name})))
+  assert.ok(fans.every(f=>f.status===200))
+  const rankTarget=nextPrediction((await db.getMatch('demo')).state)
+  const entries=await Promise.all(fans.map((f,i)=>post('/matches/demo/predictions',{
+    ...rankTarget,bucket:i?'6-10':'0-5'},f.body.token)))
+  assert.ok(entries.every(e=>e.status===200))
+  for(let i=0;i<100;i++){
+    const m=(await db.getMatch('demo')).state
+    if(m.cycleId===rankTarget.cycleId&&m.innings===rankTarget.innings&&Math.floor(m.current.legal/6)+1===rankTarget.over)break
+    await writeBall(true,d())
+  }
+  for(let i=0;i<6;i++)await writeBall(true,d(1))
+  const board=await (await fetch(base+'/api/matches/demo/leaderboard')).json()
+  const ranked=fans.map(f=>board.rankings.find(r=>r.id===f.body.user.id))
+  assert.equal(ranked[0]?.points,3);assert.equal(ranked[1]?.points,10)
+  assert.ok(ranked[1].rank<ranked[0].rank)
   // Simulate workers that died after claiming their leases.
   await pool.query("UPDATE jobs SET status='running',attempts=4,lease_until=now()-interval '1 second' WHERE kind='commentary' AND seq=1")
   await pool.query("UPDATE jobs SET status='running',attempts=1,lease_until=now()-interval '1 second' WHERE kind='commentary' AND seq=2")

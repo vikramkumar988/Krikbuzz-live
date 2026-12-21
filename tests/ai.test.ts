@@ -28,3 +28,13 @@ test('factual fallback uses recorded outcomes',()=>{
   assert.equal(line({striker:'Asha',wicket:true,extras:{wide:0,noBall:0},batRuns:0}),'Asha · wicket')
   assert.equal(line({striker:'Asha',wicket:false,extras:{wide:0,noBall:1},batRuns:2}),'Asha · no-ball + 2 off the bat')
 })
+test('targeted abuse is rejected before the provider is called',async()=>{
+  const original=globalThis.fetch
+  let called=false
+  globalThis.fetch=async()=>{called=true;throw Error('Provider should not be called')}
+  try{
+    await assert.rejects(()=>moderate('You are an i\u200bdiot'),(e:any)=>e.status===422)
+    await assert.rejects(()=>moderate('tum bewakoof ho'),(e:any)=>e.status===422)
+    assert.equal(called,false)
+  }finally{globalThis.fetch=original}
+})
