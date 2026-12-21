@@ -4,6 +4,8 @@
 
 The application is implemented and running locally through Docker Compose. The local browser URL is `http://127.0.0.1:58080` in this workspace. The second instance is on 58082 and the proxy on 58081. These ports are configured in the ignored .env.
 
+The frontend design audit and responsive redesign are complete. Real Edge screenshots and the verification scope are recorded in `DESIGN_AUDIT.md` and `evidence/design/`. The backend and organizer specifications remain unchanged.
+
 ## Verified locally
 
 - Node 24.12, npm 11.6, Git 2.52, Docker Desktop 4.103 and Compose 5.8.1.

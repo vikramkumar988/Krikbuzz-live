@@ -28,19 +28,6 @@ function Icon({name,size=20}:{name:string;size?:number}) {
 function Mark() {
   return <svg className="mark" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#0b172a"/><path d="M7 29 31 6l-6 19-18 4Z" fill="#c6f65a"/><path d="M11 27 29 9m-13 20L33 12" stroke="#0b172a" strokeWidth="1.7"/><path d="m8 35 12-12" stroke="#c6f65a" strokeWidth="2.5" strokeLinecap="round"/></svg>
 }
-function FieldArt() {
-  return <svg className="field-art" viewBox="0 0 380 210" fill="none" aria-hidden="true">
-    <g stroke="#a7c0d3" strokeWidth="1" opacity=".5">
-      <ellipse cx="194" cy="111" rx="172" ry="77" transform="rotate(-12 194 111)"/>
-      <ellipse cx="194" cy="111" rx="153" ry="66" transform="rotate(-12 194 111)"/>
-      <ellipse cx="194" cy="111" rx="130" ry="54" transform="rotate(-12 194 111)"/>
-      <ellipse cx="194" cy="111" rx="94" ry="39" transform="rotate(-12 194 111)" strokeDasharray="3 5"/>
-      <path d="m161 83 61-13 22 61-61 13zM172 92l57-12m-47 52 57-12M194 74l19 72M44 138l299-64"/>
-      <path d="m85 68 16 13m173-37-9 17m73 52-22-5M93 157l20-17m152 21-11-17"/>
-    </g>
-    <circle cx="282" cy="69" r="5" fill="#c6f65a"/><circle cx="282" cy="69" r="10" stroke="#c6f65a" opacity=".5"/>
-  </svg>
-}
 function TeamBadge({short}:{short:string}) {
   return <span className={'team-badge '+(short==='KAS'?'kite':'hawk')} aria-hidden="true">
     {short==='KAS'?<svg viewBox="0 0 40 40"><path d="M5 27 29 5l-5 20-19 2Zm3 7 14-14" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinejoin="round"/></svg>:
@@ -50,7 +37,7 @@ function TeamBadge({short}:{short:string}) {
 function chip(b:Ball) { return 'chip '+(b.wicket?'wicket':b.batRuns>=4?'boundary':b.extras.wide||b.extras.noBall?'extra':'') }
 function App() {
   const [tab,setTab]=useState<Tab>('Predict'), [liveView,setLiveView]=useState<'Feed'|'Scorecard'>('Feed')
-  const [mobileLive,setMobileLive]=useState(true), [compact,setCompact]=useState(false)
+  const [mobileLive,setMobileLive]=useState(()=>matchMedia('(max-width:680px)').matches), [compact,setCompact]=useState(false)
   const [token,setToken]=useState(()=>sessionStorage.getItem('kb-token')||'')
   const [user,setUser]=useState<User|null>(null), [auth,setAuth]=useState(false), [authMode,setAuthMode]=useState<'login'|'signup'>('login')
   const [authError,setAuthError]=useState(''), [busy,setBusy]=useState(false)
@@ -71,6 +58,11 @@ function App() {
     window.addEventListener('scroll',scroll,{passive:true});return ()=>window.removeEventListener('scroll',scroll)
   },[])
   useEffect(()=>{
+    const narrow=matchMedia('(max-width:680px)')
+    const resize=()=>setMobileLive(narrow.matches)
+    narrow.addEventListener('change',resize);return ()=>narrow.removeEventListener('change',resize)
+  },[])
+  useEffect(()=>{
     if(!auth)return
     const previous=document.activeElement as HTMLElement|null
     const modal=document.querySelector<HTMLElement>('.modal')
@@ -82,10 +74,11 @@ function App() {
       if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1)?.focus()}
       else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}
     }
-    if(modal&&!modal.contains(document.activeElement))modal.querySelector<HTMLElement>('input,button')?.focus()
+    if(modal&&!modal.contains(document.activeElement))(modal.querySelector<HTMLElement>('input')||modal.querySelector<HTMLElement>('button'))?.focus()
     document.addEventListener('keydown',key)
     return ()=>{document.removeEventListener('keydown',key);previous?.focus()}
   },[auth])
+  useEffect(()=>{if(auth)document.querySelector<HTMLElement>('.modal input')?.focus()},[authMode])
   useEffect(()=>{
     if (!token) {setUser(null);return}
     void api<{user:User}>('/auth/me',undefined,token).then(r=>setUser(r.user)).catch(()=>{setToken('');sessionStorage.removeItem('kb-token');setUser(null)})
@@ -155,7 +148,7 @@ function App() {
     try {
       const s=scope?{fromSeq:scope.from,toSeq:scope.to,asOfSeq:scope.to}:historical?{fromSeq:historical.seq,toSeq:historical.seq,asOfSeq:historical.seq}:undefined
       const r=await fetch('/api/matches/demo/ask',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({question,scope:s})})
-      const body=await r.json();if(!r.ok)throw Error(body.error||'Ask failed')
+      const body=await r.json();if(!r.ok)throw Error(r.status===503?'Match assistant is temporarily unavailable. Your question is saved here.':body.error||'Ask failed')
       setAnswer({text:body.answer,asOf:r.headers.get('X-As-Of-Seq')||'',seqs:(r.headers.get('X-Source-Seqs')||'').split(',').filter(Boolean).map(Number)})
     } catch(e){setAskError((e as Error).message)} finally{setBusy(false)}
   }
@@ -184,7 +177,11 @@ function App() {
       await api('/push/subscribe',sub.toJSON(),token);setPushMsg('Wicket notifications enabled.')
     } catch(e){setPushMsg((e as Error).message)}
   }
-  function inspect(b:Ball) {setHistorical(b);setScope(null)}
+  function inspect(b:Ball) {
+    setHistorical(b);setScope(null)
+    if(matchMedia('(max-width:680px)').matches){setMobileLive(true);setLiveView('Feed')}
+    requestAnimationFrame(()=>document.querySelector('.historical-detail')?.scrollIntoView({block:'start'}))
+  }
   async function recapPage(first:number) {
     if(!recap)return
     const r=await api<{balls:Ball[]}>('/matches/demo/history?since='+(first-1)+'&limit=100')
@@ -195,29 +192,44 @@ function App() {
   const changeTab=(t:Tab)=>{
     setTab(t);setMobileLive(false)
     if(t!=='Ask'){setScope(null);setHistorical(null)}
-    if(matchMedia('(max-width:680px)').matches)requestAnimationFrame(()=>document.querySelector('.fan-panel')?.scrollIntoView({block:'start'}))
+    if(matchMedia('(max-width:680px)').matches)requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'auto'}))
+    else if(matchMedia('(max-width:1050px)').matches)requestAnimationFrame(()=>document.querySelector('.fan-panel')?.scrollIntoView({block:'start'}))
   }
-  const goLive=()=>{setMobileLive(true);setScope(null);setHistorical(null);window.scrollTo({top:0,behavior:'auto'})}
+  const goLive=()=>{setMobileLive(true);setLiveView('Feed');setSelectedOver(null);setScope(null);setHistorical(null);requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'auto'}))}
+  const goScorecard=()=>{
+    setMobileLive(true);setLiveView('Scorecard');setScope(null);setHistorical(null)
+    requestAnimationFrame(()=>document.querySelector('.feed-panel')?.scrollIntoView({block:'start'}))
+  }
+  const setMatchView=(view:'Feed'|'Scorecard')=>{
+    setLiveView(view)
+    if(matchMedia('(max-width:680px)').matches)setMobileLive(true)
+  }
   return <div className="app">
     <header className="topbar"><div className="top-inner">
       <a className="brand" href="/" aria-label="Krikbuzz Live home"><Mark/><span>Krikbuzz <b>Live</b></span></a>
       <div className="top-context"><span className="top-divider"/>Match centre</div>
       <div className="top-actions"><span className={'connection '+(status==='Live'?'online':'')}><i/>{status}</span>
-        <button className="account" onClick={()=>setAuth(true)}><Icon name="user" size={18}/><span>{user?user.name:'Sign in'}</span></button>
+        <button className={'account '+(user?'signed-in':'')} aria-label={user?user.name:'Sign in'} onClick={()=>setAuth(true)}><Icon name="user" size={18}/><span>{user?user.name:'Sign in'}</span></button>
       </div>
     </div></header>
-    {compact&&state&&<div className="compact-score" aria-hidden="true">{state.battingTeam} <b>{state.score.runs}/{state.score.wickets}</b> <span>{state.score.overs} ov</span></div>}
+    {state&&(compact||(!mobileLive&&matchMedia('(max-width:680px)').matches))&&<div className="compact-score" aria-hidden="true">{state.battingTeam} <b>{state.score.runs}/{state.score.wickets}</b> <span>{state.score.overs} ov</span></div>}
     {location.pathname==='/admin'?<AdminPanel token={token} user={user} signIn={()=>setAuth(true)}/>:
     <main className={'page '+(mobileLive?'mobile-live':'')}>
-      <div className="page-heading"><div><div className="eyebrow"><span className="eyeline"/> CRICKET / MATCH CENTRE</div><h1>Kashi Kites <span>vs</span> Howrah Hawks</h1></div>
+      <div className="page-heading"><div><div className="eyebrow"><span className="eyeline"/> MATCH CENTRE</div><h1>Kashi Kites <span>vs</span> Howrah Hawks</h1></div>
         <div className="format"><span className="format-dot"/> Simulated T5</div></div>
-      {!state?<section className="empty-panel" role="status"><h2>{status==='Offline'?'You are offline':'Loading match centre'}</h2><p>{error||'Connecting to the live match…'}</p><button onClick={()=>location.reload()}>Retry</button></section>:
+      {!state?<section className="load-state" role="status">
+        <div className="eyebrow">MATCH FEED</div>
+        <h2>{status==='Offline'?'You are offline':error?'Match feed unavailable':'Loading match centre'}</h2>
+        <p>{error?'We could not connect. Check your connection and try again.':status==='Offline'?'Connect to load the match.':'Connecting to the live match…'}</p>
+        {!error&&status!=='Offline'&&<div className="loading-lines" aria-hidden="true"><i/><i/><i/></div>}
+        {(error||status==='Offline')&&<button className="outline-button" onClick={()=>location.reload()}>Retry</button>}
+      </section>:
       <div className="layout">
         <div className="primary">
           <ScorePanel state={state} status={status} onPredict={()=>changeTab('Predict')}/>
           {progress&&<section className="history-detail"><label htmlFor="replay-progress">Recovering deliveries · {Math.max(0,progress.at-progress.from)} of {progress.through-progress.from}</label>
             <progress id="replay-progress" value={Math.max(0,progress.at-progress.from)} max={progress.through-progress.from}/></section>}
-          {state.state.lastResult&&<section className="history-detail"><div className="eyebrow">PREVIOUS RESULT · CYCLE {state.state.lastResult.cycleId}</div><h3>{state.state.lastResult.text}</h3></section>}
+          {state.state.lastResult&&<section className="result-strip"><span className="eyebrow">PREVIOUS RESULT</span><strong>{state.state.lastResult.text}</strong><small>Cycle {state.state.lastResult.cycleId}</small></section>}
           {Object.entries(state.summaries).slice(-1).map(([seq,summary]:[string,any])=><section className="history-detail" key={seq}>
             <div className="eyebrow">INNINGS HIGHLIGHTS · AI</div><h3>Innings {summary.innings}</h3>
             {summary.highlights?.map((h:any)=><button className="feed-row" key={h.id??h.seq} onClick={async()=>{
@@ -240,42 +252,45 @@ function App() {
               <button className="text-button muted" onClick={clearRecap}>Dismiss</button></div>
             </div>}
           </section>}
-          {historical&&<section className="history-detail"><div className="eyebrow">AS OF #{historical.seq}</div><h3>{factualLine(historical)}</h3>
-            <p>{historical.scoreAfter.runs}/{historical.scoreAfter.wickets} after {historical.scoreAfter.overs} overs · {historical.bowler} bowling</p>
+          {historical&&<section className="history-detail historical-detail"><div className="eyebrow">AS OF #{historical.seq}</div><h3>{factualLine(historical)}</h3>
+            <p>Before {historical.scoreAfter.runs-ballRuns(historical)}/{historical.scoreAfter.wickets-Number(historical.wicket)} · After {historical.scoreAfter.runs}/{historical.scoreAfter.wickets} · {historical.scoreAfter.overs} overs</p>
+            <p>{historical.bowler} bowling</p>
             <div className="inline-actions"><button className="text-button" onClick={()=>{changeTab('Ask');setQuestion('What was the score after delivery '+historical.seq+'?')}}>Ask about this ball</button>
             <button className="text-button muted" onClick={()=>setHistorical(null)}>Return to live</button></div></section>}
           <section className="feed-panel">
-            <div className="section-head"><div><div className="eyebrow">MATCH LOG</div><h2>Match centre</h2></div>
-              <div className="segmented" aria-label="Match view">{(['Feed','Scorecard'] as const).map(v=><button key={v} className={liveView===v?'active':''} onClick={()=>setLiveView(v)}>{v}</button>)}</div></div>
+            <div className="section-head"><div><div className="eyebrow">MATCH LOG</div><h2>{liveView==='Feed'?'Ball by ball':'Scorecard'}</h2></div>
+              <div className="segmented" aria-label="Match view">{(['Feed','Scorecard'] as const).map(v=><button key={v} aria-pressed={liveView===v} className={liveView===v?'active':''} onClick={()=>setMatchView(v)}>{v}</button>)}</div></div>
             {liveView==='Feed'?<Feed state={state} inspect={inspect} selectedOver={selectedOver} mine={mine} clearOver={()=>setSelectedOver(null)}/>:
-            <Scorecard state={state} selection={cardInnings} setSelection={setCardInnings} selectOver={f=>{setSelectedOver(f);setLiveView('Feed')}}/>}
+            <Scorecard state={state} selection={cardInnings} setSelection={setCardInnings} selectOver={f=>{setSelectedOver(f);setMatchView('Feed');requestAnimationFrame(()=>document.querySelector('.feed-panel')?.scrollIntoView({block:'start'}))}}/>}
           </section>
         </div>
         <aside className="side">
           <section className="fan-panel">
-            <div className="fan-heading"><div className="eyebrow">INTERACT</div><h2>Fan zone</h2></div>
-            <nav className="fan-tabs" aria-label="Fan zone"><button className={'live-tab '+(mobileLive?'active':'')} onClick={goLive}><Icon name="live"/>Live</button>{(['Predict','Chat','Ask'] as const).map(t=><button key={t} className={tab===t?'active':''} onClick={()=>changeTab(t)} aria-current={tab===t?'page':undefined}><Icon name={t.toLowerCase()}/>{t}</button>)}</nav>
+            <div className="fan-heading"><div className="eyebrow">MATCH INTERACTION</div><h2>Fan zone</h2></div>
+            <nav className="fan-tabs" aria-label="Fan zone"><button className={'live-tab '+(mobileLive&&liveView==='Feed'?'active':'')} onClick={goLive} aria-current={mobileLive&&liveView==='Feed'?'page':undefined}><Icon name="live"/>Live</button>
+              <button className={'card-tab '+(mobileLive&&liveView==='Scorecard'?'active':'')} onClick={goScorecard} aria-current={mobileLive&&liveView==='Scorecard'?'page':undefined}><Icon name="chart"/>Scorecard</button>
+              {(['Predict','Chat','Ask'] as const).map(t=><button key={t} className={!mobileLive&&tab===t?'active':''} onClick={()=>changeTab(t)} aria-current={!mobileLive&&tab===t?'page':undefined}><Icon name={t.toLowerCase()}/>{t}</button>)}</nav>
             {tab==='Predict'&&<div className="fan-content">
-              <div className="feature-icon"><Icon name="predict" size={23}/></div><h3>Predict the over</h3>
+              <h3>Predict the over</h3>
               <p className="subtext">Pick the total runs for the next open over.</p>
-              {target&&<div className="target-line"><span>Cycle {target.cycleId} · I{target.innings} · Over {target.over}</span><b>OPEN</b></div>}
-              <div className="bucket-list">{['0-5','6-10','11+'].map(b=><button key={b} className={bucket===b?'chosen':''} onClick={()=>setBucket(b)} disabled={!!currentPrediction||!!historical||status!=='Live'}><span className="radio-dot"/><strong>{b}</strong><span>runs</span></button>)}</div>
+              {target&&<div className="target-line"><span>Innings {target.innings} · Over {target.over}<small>Cycle {target.cycleId}</small></span><b>OPEN</b></div>}
+              <div className="bucket-list" role="group" aria-label="Predicted runs">{['0-5','6-10','11+'].map(b=><button key={b} aria-pressed={bucket===b} className={bucket===b?'chosen':''} onClick={()=>setBucket(b)} disabled={!!currentPrediction||!!historical||status!=='Live'}><span className="radio-dot"/><strong>{b}</strong><span>runs</span></button>)}</div>
               <button className="primary-button" disabled={busy||!bucket||!!currentPrediction||!!historical||status!=='Live'} onClick={()=>void submitPrediction()}>{currentPrediction?'Prediction submitted':'Commit prediction'}<Icon name="arrow" size={18}/></button>
-              {(predictionMsg||historical)&&<p className="feedback" role="status">{historical?'Return to live to predict.':predictionMsg}</p>}
+              {(predictionMsg||historical)&&<p className={'feedback '+(predictionMsg==='Prediction accepted.'&&!historical?'success':'')} role="status">{historical?'Return to live to predict.':predictionMsg}</p>}
               <p className="fineprint">10 points for a match · 3 for an adjacent bucket</p>
               <div className="rule"/><div className="small-title"><Icon name="chart" size={18}/> Leaderboard</div>
-              {rankings.length?<ol className="rank-list">{rankings.slice(0,5).map(r=><li key={r.id}><span>{r.rank}. {r.name}{r.id===user?.id?' (you)':''}</span><b>{r.points} pts</b></li>)}</ol>:<p className="subtext">No settled predictions yet.</p>}
+              {rankings.length?<ol className="rank-list">{rankings.slice(0,5).map(r=><li key={r.id} className={r.id===user?.id?'your-rank':''}><span className="rank-number">{String(r.rank).padStart(2,'0')}</span><span className="rank-name">{r.name}{r.id===user?.id?' · You':''}</span><b>{r.points} pts</b></li>)}</ol>:<p className="empty-copy">Rankings appear when predictions settle.</p>}
               {rankings.find(r=>r.id===user?.id&&r.rank>5)&&<p className="subtext">Your rank · {rankings.find(r=>r.id===user?.id).rank} · {rankings.find(r=>r.id===user?.id).points} pts</p>}
               {rankings.length>0&&<p className="fineprint">Ties are ordered by name, then account ID.</p>}
               {mine.length>0&&<details><summary>Your prediction history</summary>{mine.slice(0,12).map(p=><p className="fineprint" key={p.id}>Cycle {p.cycle_id} · I{p.innings} O{p.over_no} · {p.bucket} · {p.status}{p.points!=null?' · '+p.points+' pts':''}</p>)}</details>}
             </div>}
-            {tab==='Chat'&&<div className="fan-content"><div className="feature-icon"><Icon name="chat"/></div><h3>Match chat</h3><p className="subtext">Messages appear after moderation.</p>
-              <div className="chat-list" aria-label="Chat messages">{messages.length?messages.slice(-60).map(m=><div className="message" key={m.id}><b>{m.name}</b><p>{m.text}</p></div>):<p className="subtext">No messages yet.</p>}</div>
+            {tab==='Chat'&&<div className="fan-content"><h3>Match chat</h3><p className="subtext">Messages appear after moderation.</p>
+              <div className="chat-list" aria-label="Chat messages">{messages.length?messages.slice(-60).map(m=><div className="message" key={m.id}><b>{m.name}</b><p>{m.text}</p></div>):<p className="empty-copy">No approved messages yet.</p>}</div>
               <form onSubmit={sendChat}><label htmlFor="chat-draft">Message</label><textarea id="chat-draft" maxLength={500} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Share your take…"/>
               <button className="primary-button" disabled={busy||!draft.trim()||status!=='Live'}>Send message <Icon name="arrow" size={18}/></button></form>
               {chatError&&<p className="feedback" role="alert">{chatError}</p>}
             </div>}
-            {tab==='Ask'&&<div className="fan-content"><div className="feature-icon"><Icon name="ask"/></div><h3>Ask the match</h3>
+            {tab==='Ask'&&<div className="fan-content"><h3>Ask the match</h3>
               <p className="subtext">Answers use recorded deliveries.</p>
               {scope&&<p className="target-line">Scope #{scope.from}–{scope.to} <button className="text-button" onClick={()=>setScope(null)}>Clear</button></p>}
               {historical&&<p className="target-line">As of #{historical.seq}</p>}
@@ -296,8 +311,8 @@ function App() {
       <button className="close" onClick={()=>setAuth(false)} aria-label="Close">×</button>
       {user?<><h2 id="auth-title">Your account</h2><p>{user.name} · {user.role}</p>{user.role==='admin'&&<a className="text-button" href="/admin">Open diagnostics</a>}<button className="primary-button" onClick={()=>{sessionStorage.removeItem('kb-token');setToken('');setUser(null);setAuth(false)}}>Sign out</button></>:
       <><div className="eyebrow">FAN ACCOUNT</div><h2 id="auth-title">{authMode==='login'?'Sign in':'Create account'}</h2>
-        <form onSubmit={submitAuth}>{authMode==='signup'&&<><label htmlFor="name">Name</label><input id="name" name="name" required minLength={2} maxLength={50} autoFocus/></>}
-          <label htmlFor="email">Email</label><input id="email" name="email" type="email" required autoFocus={authMode==='login'}/>
+        <form onSubmit={submitAuth}>{authMode==='signup'&&<><label htmlFor="name">Name</label><input id="name" name="name" required minLength={2} maxLength={50}/></>}
+          <label htmlFor="email">Email</label><input id="email" name="email" type="email" required/>
           <label htmlFor="password">Password</label><input id="password" name="password" type="password" required minLength={8} maxLength={128}/>
           {authError&&<p role="alert" className="feedback">{authError}</p>}<button className="primary-button" disabled={busy}>{authMode==='login'?'Sign in':'Create account'}</button>
         </form><button className="text-button" onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthError('')}}>{authMode==='login'?'Create an account':'Already registered? Sign in'}</button></>}
@@ -311,7 +326,7 @@ function AdminPanel({token,user,signIn}:{token:string;user:User|null;signIn:()=>
     const refresh=()=>void api('/admin/diagnostics',undefined,token).then(setData).catch(e=>setError(e.message))
     refresh();const timer=setInterval(refresh,5000);return ()=>clearInterval(timer)
   },[token,user?.role])
-  return <main className="page"><section className="feed-panel"><div className="eyebrow">OPERATIONS</div><h1>Admin diagnostics</h1>
+  return <main className="page admin-page"><section className="admin-panel"><div className="eyebrow">OPERATIONS</div><h1>Admin diagnostics</h1>
     {!user?<><p className="subtext">Sign in with an administrator account.</p><button className="outline-button" onClick={signIn}>Sign in</button></>:
     user.role!=='admin'?<p role="alert">Administrator access required.</p>:error?<p role="alert">{error}</p>:!data?<p>Loading diagnostics…</p>:<>
       <p className="subtext">{data.collection}</p>
@@ -332,20 +347,23 @@ function ScorePanel({state:s,status,onPredict}:{state:PublicState;status:string;
   const over=last?.cycleId===s.cycleId&&last?.innings===s.innings?last.over:s.over
   const recent=s.balls.filter(b=>b.cycleId===s.cycleId&&b.innings===s.innings&&b.over===over)
   return <section className="score-panel" aria-label="Live scoreboard">
-    <div className="score-top"><span className="live-pill"><i/>{status==='Live'?'LIVE':'LAST SCORE'}</span><span>INNINGS {s.innings} OF 2</span><span className="cycle">CYCLE {String(s.cycleId).padStart(2,'0')}</span></div>
-    <FieldArt/>
-    <div className="team-line"><TeamBadge short={team.short}/><div><strong>{team.name}</strong><span>Batting</span></div></div>
-    <div className="score-line"><div className="score-number" aria-live="off">{s.score.runs}<span>/</span>{s.score.wickets}</div><div className="score-unit">RUNS / WICKETS</div></div>
-    <div className="metrics">
-      <div><span>OVERS</span><strong>{s.score.overs} <small>/ 5</small></strong></div>
-      <div><span>RUN RATE</span><strong>{s.score.crr?.toFixed(2)??'—'}</strong></div>
-      {s.target&&<div><span>TARGET</span><strong>{s.target}</strong></div>}
-      <div className="opponent"><span>OPPOSITION</span><strong>{opponent.short}</strong></div>
-    </div>
-    {s.target&&<div className="chase-line">Need {Math.max(0,s.target-s.score.runs)} from {Math.max(0,s.limit-s.score.legal)} balls</div>}
-    <div className="score-bottom"><div className="over-heading"><span>OVER {over}</span><span>{recent.length} {recent.length===1?'delivery':'deliveries'}</span></div>
-      <div className="chips dark">{recent.length?recent.map(b=><span key={b.seq} className={chip(b)}>{label(b)}</span>):<span className="waiting">Waiting for first delivery</span>}</div>
-      {last&&<div className="latest-call"><span>LAST CALL</span> {s.lines[last.seq]||factualLine(last)}</div>}
+    <div className="score-top"><span className="live-pill"><i/>{status==='Live'?'LIVE SCORE':'LAST SCORE'}</span><span>INNINGS {s.innings} OF 2</span><span className="cycle">CYCLE {String(s.cycleId).padStart(2,'0')}</span></div>
+    <div className="score-content">
+      <div className="score-main">
+        <div className="team-line"><TeamBadge short={team.short}/><div><strong>{team.name}</strong><span>Batting · {team.short}</span></div></div>
+        <div className="score-line"><div className="score-number" aria-live="off" aria-label={s.score.runs+' runs, '+s.score.wickets+' wickets'}>{s.score.runs}<span>/</span>{s.score.wickets}</div><div className="score-unit">RUNS / WICKETS</div></div>
+        <div className="metrics">
+          <div><span>OVERS</span><strong>{s.score.overs} <small>/ 5</small></strong></div>
+          <div><span>RUN RATE</span><strong>{s.score.crr?.toFixed(2)??'—'}</strong></div>
+          {s.target&&<div><span>TARGET</span><strong>{s.target}</strong></div>}
+          <div className="opponent"><span>BOWLING</span><strong>{opponent.short}</strong></div>
+        </div>
+        {s.target&&<div className="chase-line">Need {Math.max(0,s.target-s.score.runs)} from {Math.max(0,s.limit-s.score.legal)} balls</div>}
+      </div>
+      <div className="score-bottom"><div className="over-heading"><span>CURRENT OVER</span><strong>Over {over}</strong></div>
+        <div className="chips dark">{recent.length?recent.map(b=><span key={b.seq} className={chip(b)}>{label(b)}</span>):<span className="waiting">Waiting for first delivery</span>}</div>
+        {last&&<div className="latest-call"><span>LAST CALL</span><strong>{s.lines[last.seq]||factualLine(last)}</strong></div>}
+      </div>
     </div>
     <div className="players">
       <div><span className="player-dot"/> <span><b>{s.striker}</b><small>Striker</small></span></div>
@@ -377,8 +395,8 @@ function Feed({state,inspect,selectedOver,clearOver,mine}:{state:PublicState;ins
     {selectedOver!==null&&<div className="filter-row">Cycle {selectedOver.cycleId} · I{selectedOver.innings} · Over {selectedOver.over} {prediction&&<b>{prediction.points??0} pts · {prediction.status}</b>}<button className="text-button" onClick={clearOver}>Clear filter</button></div>}
     {rows.length?rows.map(b=><button className="feed-row" key={b.seq} onClick={()=>inspect(b)}>
       <span className={chip(b)}>{label(b)}</span>
-      <span className="feed-copy"><b>{state.lines[b.seq]||factualLine(b)}</b><small>Innings {b.innings} · Over {b.over} · #{b.seq} · {state.lines[b.seq]?'AI commentary':'Score event'}</small></span>
-      <span className="feed-score">{b.scoreAfter.runs}/{b.scoreAfter.wickets}</span>
+      <span className="feed-copy"><small>Over {b.over} · #{b.seq} · {state.lines[b.seq]?'AI commentary':'Score event'}</small><b>{state.lines[b.seq]||factualLine(b)}</b></span>
+      <span className="feed-score"><small>Score</small>{b.scoreAfter.runs}/{b.scoreAfter.wickets}</span>
     </button>):<p className="subtext">The first delivery will appear here shortly.</p>}
   </div>
 }
@@ -394,13 +412,14 @@ function Scorecard({state,selection,setSelection,selectOver}:{state:PublicState;
       {key:'last2',label:'Cycle '+r.cycleId+' · Innings 2',innings:r.innings,team:1-firstTeam})
   }
   const opt=options.find(o=>o.key===selection)||options[0], s=opt.innings
+  const maxOver=Math.max(1,...Object.values(s.overRuns))
   return <div className="scorecard">
     <label htmlFor="innings">Innings</label><select id="innings" value={opt.key} onChange={e=>setSelection(e.target.value)}>{options.map(o=><option value={o.key} key={o.key}>{o.label}</option>)}</select>
     <h3>{teams[opt.team].name} · {s.runs}/{s.wickets}</h3>
-    <div className="table-wrap"><table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
-      <tbody>{s.batters.map((b,i)=>({b,i})).filter(({b,i})=>b.balls||b.runs||b.out||i<2).map(({b,i})=><tr key={i}><th>{teams[opt.team].players[i]} {b.out?'':'*'}</th><td>{b.runs}</td><td>{b.balls}</td><td>{b.fours}</td><td>{b.sixes}</td><td>{b.balls?(100*b.runs/b.balls).toFixed(1):'—'}</td></tr>)}</tbody></table></div>
-    <p className="subtext">Extras {s.extras} · Total {s.runs}/{s.wickets} · {overs(s.legal)} overs</p>
-    <h3>Runs by over</h3><div className="over-chart">{[1,2,3,4,5].map(n=><button key={n} disabled={s.overEvents[n]===undefined} onClick={()=>selectOver({over:n,cycleId:opt.key.startsWith('last')?m.lastResult!.cycleId:m.cycleId,innings:opt.key==='first'||opt.key==='last1'?1:opt.key==='last2'?2:m.innings})}><span className="bar" style={{height:Math.max(3,(s.overRuns[n]||0)*4)}}/><b>{s.overRuns[n]??0}</b><small>O{n}</small></button>)}</div>
+    <div className="table-wrap"><table><thead><tr>{['Batter','R','B','4s','6s','SR'].map(x=><th scope="col" key={x}>{x}</th>)}</tr></thead>
+      <tbody>{s.batters.map((b,i)=>({b,i})).filter(({b,i})=>b.balls||b.runs||b.out||i<2).map(({b,i})=><tr key={i}><th scope="row">{teams[opt.team].players[i]} {b.out?'':'*'}</th><td>{b.runs}</td><td>{b.balls}</td><td>{b.fours}</td><td>{b.sixes}</td><td>{b.balls?(100*b.runs/b.balls).toFixed(1):'—'}</td></tr>)}</tbody></table></div>
+    <p className="scorecard-note">* Not out</p><p className="scorecard-total"><span>Extras {s.extras}</span><strong>Total {s.runs}/{s.wickets}</strong><span>{overs(s.legal)} overs</span></p>
+    <h3>Runs by over</h3><div className="over-chart">{[1,2,3,4,5].map(n=><button key={n} disabled={s.overEvents[n]===undefined} aria-label={'Over '+n+', '+(s.overEvents[n]===undefined?'not started':s.overRuns[n]+' runs')} onClick={()=>selectOver({over:n,cycleId:opt.key.startsWith('last')?m.lastResult!.cycleId:m.cycleId,innings:opt.key==='first'||opt.key==='last1'?1:opt.key==='last2'?2:m.innings})}><span className="chart-track"><span className="bar" style={{height:(s.overRuns[n]||0)/maxOver*64}}/></span><b>{s.overRuns[n]??'—'}</b><small>O{n}</small></button>)}</div>
     <h3>Bowling</h3><div className="table-wrap"><table><thead><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th></tr></thead><tbody>
       {s.bowlers.map((b,i)=>({b,i})).filter(({b})=>b.legal||b.runs).map(({b,i})=><tr key={i}><th>{teams[1-opt.team].players[i]}</th><td>{overs(b.legal)}</td><td>{b.runs}</td><td>{b.wickets}</td></tr>)}
     </tbody></table></div>
