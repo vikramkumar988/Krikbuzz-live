@@ -13,14 +13,16 @@
 @media(max-width:680px){.topbar{height:60px}.top-inner{padding:0 15px;gap:9px}.brand{font-size:21px;gap:7px}.mark{width:34px;height:34px}.top-context{display:none}.top-actions{gap:9px}.connection{font-size:11px}.account{padding:0 9px;min-height:36px}.account span{max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.page{padding:19px 12px 90px}.page-heading{align-items:start;margin-bottom:13px;gap:6px}.page-heading h1{font-size:26px;letter-spacing:-1.3px}.eyebrow{font-size:10px;letter-spacing:.9px}.format{font-size:9px;padding:6px 7px;margin-top:2px}.layout{display:flex;flex-direction:column;gap:12px}.primary,.side{width:100%;gap:12px}.score-panel{border-radius:15px;padding:16px}.score-top{font-size:9px;gap:7px}.team-line{margin-top:15px}.team-badge{width:35px;height:35px}.team-line strong{font-size:16px}.score-number{font-size:68px;margin-top:6px}.metrics{margin:14px 0}.metrics strong{font-size:18px}.metrics span{font-size:9px}.field-art{top:50px;width:43%;right:3px}.players{margin-top:12px;padding-top:11px;gap:12px}.players b{font-size:11px}.players small{font-size:10px}.score-bottom{padding-top:11px}.chip{min-width:29px;height:29px;font-size:11px}.mobile-predict{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:40px;background:var(--lime);color:var(--ink);border-radius:9px;margin-top:12px;font-weight:750;font-size:13px}.feed-panel{padding:15px}.section-head h2,.fan-heading h2{font-size:21px}.segmented button{padding:0 8px}.side{display:contents}.fan-panel{order:2;width:100%;border-radius:14px}.notes-panel{order:3;width:100%}.fan-tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;z-index:5;border-top:1px solid var(--line);padding:4px 10px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px #0b172a0d}.fan-tabs button{min-height:49px;flex-direction:column;gap:2px;border-bottom:0;border-top:3px solid transparent;font-size:11px}.fan-tabs button.active{border-top-color:#7da82b}.fan-content{padding:15px}.fan-heading{padding:15px}.feed-row{padding:10px 0}.feed-score{font-size:11px}.primary{display:contents}.score-panel{order:0;width:100%}.recap,.history-detail{order:1;width:100%}.feed-panel{order:4;width:100%}footer{margin-top:16px}.players .bowler{margin-left:auto}}
 @media(max-width:370px){.format{display:none}.players .bowler{margin-left:0}.top-actions .account span{display:none}.score-number{font-size:60px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
-.live-tab,.compact-score{display:none}
+.fan-tabs .live-tab,.compact-score{display:none}
+.chase-line{font-size:14px;color:#c6f65a;font-weight:650;margin:-9px 0 16px}
+.latest-call{font-size:13px;color:#e1e8ef;margin-top:13px}.latest-call span{font-size:9px;color:#aab9cb;letter-spacing:1px;font-weight:750;margin-right:6px}
 .fan-panel{scroll-margin-top:105px}
 @media(max-width:680px){
   .topbar{position:sticky;top:0;z-index:6}
   .page-heading{position:relative;display:block}
   .page-heading .format{position:absolute;right:0;top:0;margin:0}
   .page-heading h1{padding-right:0}
-  .live-tab{display:flex}
+  .fan-tabs .live-tab{display:flex}
   .mobile-live .fan-panel{display:contents}
   .mobile-live .fan-panel> :not(.fan-tabs){display:none}
   .mobile-live .fan-tabs button:not(.live-tab){border-top-color:transparent;color:#53616d}
@@ -28,4 +30,5 @@
   .mobile-live .notes-panel{order:3}
   .compact-score{position:fixed;top:60px;left:0;right:0;z-index:4;display:flex;align-items:center;gap:9px;background:#10243b;color:#fff;padding:8px 15px;font-size:12px;box-shadow:0 3px 8px #0b172a22}
   .compact-score b{font-size:17px;font-variant-numeric:tabular-nums}.compact-score span{margin-left:auto;color:#c0cedc}
+  .metrics{flex-wrap:wrap;row-gap:8px}.metrics>div{min-width:0;padding:0 10px}.metrics>div:first-child{padding-left:0}
 }

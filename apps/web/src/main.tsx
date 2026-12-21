@@ -329,11 +329,14 @@ function ScorePanel({state:s,status,onPredict}:{state:PublicState;status:string;
     <div className="score-line"><div className="score-number" aria-live="off">{s.score.runs}<span>/</span>{s.score.wickets}</div><div className="score-unit">RUNS / WICKETS</div></div>
     <div className="metrics">
       <div><span>OVERS</span><strong>{s.score.overs} <small>/ 5</small></strong></div>
-      <div><span>{s.target?'TARGET':'RUN RATE'}</span><strong>{s.target??(s.score.crr?.toFixed(2)??'—')}</strong></div>
+      <div><span>RUN RATE</span><strong>{s.score.crr?.toFixed(2)??'—'}</strong></div>
+      {s.target&&<div><span>TARGET</span><strong>{s.target}</strong></div>}
       <div className="opponent"><span>OPPOSITION</span><strong>{opponent.short}</strong></div>
     </div>
-    <div className="score-bottom"><div className="over-heading"><span>OVER {over}</span><span>{recent.length} deliveries</span></div>
+    {s.target&&<div className="chase-line">Need {Math.max(0,s.target-s.score.runs)} from {Math.max(0,s.limit-s.score.legal)} balls</div>}
+    <div className="score-bottom"><div className="over-heading"><span>OVER {over}</span><span>{recent.length} {recent.length===1?'delivery':'deliveries'}</span></div>
       <div className="chips dark">{recent.length?recent.map(b=><span key={b.seq} className={chip(b)}>{label(b)}</span>):<span className="waiting">Waiting for first delivery</span>}</div>
+      {last&&<div className="latest-call"><span>LAST CALL</span> {s.lines[last.seq]||factualLine(last)}</div>}
     </div>
     <div className="players">
       <div><span className="player-dot"/> <span><b>{s.striker}</b><small>Striker</small></span></div>
