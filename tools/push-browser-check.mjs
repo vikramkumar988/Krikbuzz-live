@@ -29,9 +29,14 @@ try {
     return (await reg.getNotifications()).map(n=>n.tag).sort()
   })
   await push(101)
-  await page.waitForFunction(async()=>((await (await navigator.serviceWorker.ready).getNotifications()).length===1))
-  await push(101);await push(100);await push(102)
-  await page.waitForFunction(async()=>((await (await navigator.serviceWorker.ready).getNotifications()).length===2))
-  assert.deepEqual(await notifications(),['demo-101','demo-102'])
+  await page.waitForFunction(async()=>((await (await navigator.serviceWorker.ready).getNotifications()).some(n=>n.tag==='demo-101')))
+  // The OS can dismiss earlier notifications at any time. Close the first
+  // explicitly, then verify duplicate and older pushes do not show it again.
+  await page.evaluate(async()=>{for(const n of await (await navigator.serviceWorker.ready).getNotifications())n.close()})
+  await push(101);await push(100)
+  await page.waitForTimeout(500)
+  assert.deepEqual(await notifications(),[])
+  await push(102)
+  await page.waitForFunction(async()=>((await (await navigator.serviceWorker.ready).getNotifications()).some(n=>n.tag==='demo-102')))
   console.log('PASS synthetic browser push events, duplicate and stale suppression. No external push delivery tested.')
 } finally {await browser.close()}
