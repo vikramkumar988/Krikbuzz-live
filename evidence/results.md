@@ -1,3 +1,36 @@
+# Zero-cost evaluation
+
+Full local suite source b95a24c5922e1398cf9248bf1ef6464628a50db7. Final source recheck d08d4693729be413716f6cbce67cc1c75347a7ad. PostgreSQL 18, archived Redis 3.2, local Edge and a synthetic provider fixture. The initial quota assertion failed and was corrected, then passed on rerun. No live provider, hosted deployment or physical push was tested.
+
+| Check | Result | Duration | Evidence |
+| --- | --- | --- | --- |
+| domain-proof | local pass | 169s | [output](zero-cost/domain-proof.txt) |
+| oracle-self | local pass | 0s | [output](zero-cost/oracle-self.txt) |
+| free-ai | Initial failure, corrected on retest | 17s | [output](zero-cost/free-ai.txt) |
+| roles | local pass | 34s | [output](zero-cost/roles.txt) |
+| ai-budget | local pass | 1s | [output](zero-cost/ai-budget.txt) |
+| db-recovery | local pass | 4s | [output](zero-cost/db-recovery.txt) |
+| contract | local pass | 2s | [output](zero-cost/contract.txt) |
+| disabled-ai | local pass | 2s | [output](zero-cost/disabled-ai.txt) |
+| isolation | local pass | 3s | [output](zero-cost/isolation.txt) |
+| fixture-ai | local pass | 11s | [output](zero-cost/fixture-ai.txt) |
+| redis | local pass | 10s | [output](zero-cost/redis.json) |
+| public | local pass | 8s | [output](zero-cost/public.txt) |
+| live-50x30 | local pass | 86s | [output](zero-cost/live-50x30.txt) |
+| browser | local pass | 63s | [output](zero-cost/browser.txt) |
+| responsive | local pass | 38s | [output](zero-cost/responsive.txt) |
+| voice-fixture | local pass | 23s | [output](zero-cost/voice-fixture.txt) |
+| push-fixture | local pass | 15s | [output](zero-cost/push-fixture.txt) |
+| recovery-browser | local pass | 17s | [output](zero-cost/recovery-browser.txt) |
+| pwa-update | local pass | 8s | [output](zero-cost/pwa-update.txt) |
+| delivery-fault-browser | local pass | 18s | [output](zero-cost/delivery-fault-browser.txt) |
+| live-50x100 | local pass | 254s | [output](zero-cost/live-50x100.txt) |
+| free-ai-retest | local pass | — | [output](zero-cost/free-ai-retest.txt) |
+
+[Build](zero-cost/build.txt), [24 unit tests](zero-cost/unit.txt), [oracle comparison](zero-cost/oracle-compare.txt), [final source recheck](zero-cost/recheck/runs.json), [full run manifest](zero-cost/runs.json). The timed probes share a host with the server and establish only the sampled window.
+
+---
+
 # Independent evidence ledger
 
 ## Deployment preparation

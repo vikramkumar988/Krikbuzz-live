@@ -1,24 +1,7 @@
 # Project status
 
-## Deployment preparation
+The zero-cost configuration and grounded Ask fallback are implemented. The full local evaluation and final source recheck passed after correcting one test expectation. Full suite source b95a24c5922e1398cf9248bf1ef6464628a50db7, final recheck d08d4693729be413716f6cbce67cc1c75347a7ad. See [results](evidence/results.md) and [requirements](REQUIREMENTS_TRACKER.md).
 
-The Render Blueprint and private Redis 8 alternative are prepared locally. The [deployment runbook](docs/DEPLOYMENT.md) covers costs, credentials, release and recovery. Source commit `e2a1a0a` passed the local build, 21 unit tests, oracle, contract and recovery suite. The 50 × 100 probe received 5,000 deliveries with 122 ms P95, 355 ms maximum and zero over one second. See the [evidence ledger](evidence/results.md#deployment-preparation).
+No hosting, paid APIs, external push or publication was authorized or used. Azure eligibility, current credits and regional cost, Docker Compose execution, real Groq responses and usage, public HTTPS/WSS, and physical push and microphone capture remain unverified.
 
-Hosted deployment, Docker image builds, real provider calls, public HTTPS/WSS and real device push remain unverified. No services were purchased or published. Deployment requires explicit authorization.
-
-## Evaluation
-
-Production source and test commit `9f5e35e` passed the complete local evaluation. The independent evaluation is in [evidence/EVALUATION.md](evidence/EVALUATION.md). The executable run ledger is in [evidence/results.md](evidence/results.md).
-
-The production build, 18 unit tests and independent oracle passed. Both timed 50-client probes passed locally. The 100-ball sample recorded 5,000 receipts, 58 ms P95, 148 ms maximum and zero above one second. Client and server shared a host.
-
-The full local suite passed with two application instances, Redis interruption and recovery, a provider fixture, browser delivery faults, offline reload, worker updates and a 520-ball history check. Clean-install output is recorded in [clean-install.txt](evidence/independent/clean-install.txt).
-
-## Open external checks
-
-- Real LLM commentary, moderation, Ask and summaries require an approved provider, model, quota and spending authorization.
-- Real background push and microphone capture require supported devices and configuration.
-- Hosted HTTPS/WSS, the supported Redis deployment and the hosted 50-client probe remain unverified.
-- No deployment, push to a remote repository or submission was performed.
-
-The local Redis compatibility run uses an archived Windows development build bound to loopback. The local AI provider is a test fixture. No paid service was enabled.
+Read [zero-cost deployment](ZERO_COST_DEPLOYMENT.md), [AI setup](AI_PROVIDER_SETUP.md), [quota analysis](FREE_TIER_QUOTA_ANALYSIS.md), and [debug report](AI_DEBUG_REPORT.md). A fresh LLM completion for every delivery exceeds the documented free quota.

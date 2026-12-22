@@ -1,0 +1,19 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+400 !== 300
+
+    at file:///E:/VIKRAMKUMAR%20MY%20FILES/AccioJobs/KrikBuzz-Live/tools/free-ai-check.mjs:84:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 400,
+  expected: 300,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.12.0

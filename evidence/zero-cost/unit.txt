@@ -1,0 +1,36 @@
+
+> krikbuzz-live@1.0.0 test
+> tsx --test tests/*.test.ts
+
+✔ provider fails closed and validates structured responses (95.6235ms)
+✔ factual fallback uses recorded outcomes (0.8571ms)
+✔ targeted abuse is rejected before the provider is called (1.2538ms)
+✔ extras, free hits, attribution and strike rotation (34.9851ms)
+✔ winning extra and all-out close immediately (10.5435ms)
+✔ recovery fixture preserves the pinned range through the next ball (6.9439ms)
+✔ prediction scoring boundaries and opening on an extra (4.04ms)
+✔ 100 seeded simulations preserve player figures, strike, totals and replay (10844.7768ms)
+✔ offline grammar covers the required questions and rejects unsupported instructions (9.5274ms)
+✔ compatible fixture rejects remote URLs and provider failures are explicit (122.18ms)
+✔ Groq stays disabled until the free plan is explicitly verified (1.4397ms)
+✔ history streams bounded batches through a fixed high-water mark (21.3601ms)
+✔ history refuses missing or reordered durable rows (3.7325ms)
+✔ production configuration rejects missing, local and mismatched credentials (38.7129ms)
+✔ AI budget reserves atomically before a call and rejects exhausted limits (4.6804ms)
+✔ private Redis references are encoded without overriding an existing URL (3.7981ms)
+✔ recovery retains the original cursor through a second disconnect and reload (10.5916ms)
+✔ fresh visits and reconnects without new deliveries do not claim a recap (0.7603ms)
+✔ replay handoff before-high (14.63ms)
+✔ replay handoff after-high (1.5115ms)
+✔ replay handoff mid-read (1.3531ms)
+✔ replay handoff drain (3.5819ms)
+✔ replay handoff live (7.526ms)
+✔ future cursor and missing durable rows fail closed (4.2687ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13707.359

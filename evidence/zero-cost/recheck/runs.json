@@ -1,0 +1,102 @@
+{
+  "commit": "d08d4693729be413716f6cbce67cc1c75347a7ad",
+  "environment": "local PostgreSQL, two app instances, local Redis; AI provider fixture",
+  "results": [
+    {
+      "label": "domain-proof",
+      "command": "node tools/domain-proof-check.mjs",
+      "startedAt": "2026-12-22T05:26:07.014Z",
+      "durationMs": 32351,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "oracle-self",
+      "command": "node krikbuzz/checks/oracle.mjs",
+      "startedAt": "2026-12-22T05:26:55.834Z",
+      "durationMs": 450,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "free-ai",
+      "command": "node tools/free-ai-check.mjs",
+      "startedAt": "2026-12-22T05:26:56.285Z",
+      "durationMs": 11064,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "roles",
+      "command": "node tools/roles-check.mjs",
+      "startedAt": "2026-12-22T05:27:07.349Z",
+      "durationMs": 36779,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "ai-budget",
+      "command": "node tools/ai-budget-check.mjs",
+      "startedAt": "2026-12-22T05:27:44.129Z",
+      "durationMs": 1787,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "db-recovery",
+      "command": "node tools/db-recovery-check.mjs http://127.0.0.1:1071 http://127.0.0.1:1072",
+      "startedAt": "2026-12-22T05:27:45.917Z",
+      "durationMs": 5023,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "contract",
+      "command": "node tools/contract-check.mjs http://127.0.0.1:1071",
+      "startedAt": "2026-12-22T05:27:50.941Z",
+      "durationMs": 2356,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "disabled-ai",
+      "command": "node tools/contract-check.mjs http://127.0.0.1:1073",
+      "startedAt": "2026-12-22T05:27:53.302Z",
+      "durationMs": 3013,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "isolation",
+      "command": "node tools/evaluator-regression.mjs http://127.0.0.1:1071 http://127.0.0.1:1072",
+      "startedAt": "2026-12-22T05:27:56.318Z",
+      "durationMs": 2467,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "fixture-ai",
+      "command": "node tools/ai-fixture-check.mjs http://127.0.0.1:1071",
+      "startedAt": "2026-12-22T05:27:58.787Z",
+      "durationMs": 11049,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "redis",
+      "command": "tools/redis-repair-check.mjs via evaluate-local",
+      "startedAt": "2026-12-22T05:28:09.837Z",
+      "durationMs": 9972,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "public",
+      "command": "node krikbuzz/checks/public.mjs http://127.0.0.1:1071",
+      "startedAt": "2026-12-22T05:28:19.809Z",
+      "durationMs": 7136,
+      "exitCode": 0,
+      "status": "local pass"
+    }
+  ]
+}

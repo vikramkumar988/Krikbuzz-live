@@ -1,0 +1,1 @@
+PASS browser desktop/mobile, signup, prediction, scorecard, 9 database-backed Ask questions, offline reload and recovery
