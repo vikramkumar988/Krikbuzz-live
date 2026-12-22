@@ -81,7 +81,8 @@ try {
   const health=await providerHealth()
   assert.equal(health.usage.reduce((n,r)=>n+r.requests,0),5)
   assert.equal(health.usage.reduce((n,r)=>n+r.failures,0),2)
-  assert.equal(health.usage.reduce((n,r)=>n+r.inputTokens,0),300)
+  // The invalid JSON schema response still reported usage, while HTTP 429 did not.
+  assert.equal(health.usage.reduce((n,r)=>n+r.inputTokens,0),400)
   console.log('PASS 9 grounded questions, chase, unsupported, atomic quotas, 429/invalid, shared commentary cache',JSON.stringify(health.usage))
 } finally {
   if(pool)await pool.end()

@@ -12,9 +12,6 @@ export function configurePrivateRedis(env: NodeJS.ProcessEnv) {
 // Return variable names only. Connection strings and credentials must never enter logs.
 export function validateProductionConfig(env: NodeJS.ProcessEnv): string[] {
   const errors: string[] = []
-  const requireValue = (key: string) => {
-    if (!env[key]?.trim()) errors.push(key + ' is required')
-  }
   const connection = (key: string, protocols: string[], password: boolean) => {
     try {
       const url = new URL(env[key] || '')
@@ -29,7 +26,7 @@ export function validateProductionConfig(env: NodeJS.ProcessEnv): string[] {
   catch { errors.push('REDIS_URL must include a password') }
   if (env.AI_ENABLED !== '0' && env.AI_ENABLED !== '1') errors.push('AI_ENABLED must be 0 or 1')
   if (env.AI_ENABLED === '1') {
-    requireValue('GROQ_API_KEY')
+    // Missing AI credentials leave the live service available with database fallbacks.
     if (env.AI_PROVIDER && env.AI_PROVIDER !== 'groq') errors.push('Production AI_PROVIDER must be groq')
     if (env.GROQ_MODEL && env.GROQ_MODEL !== 'openai/gpt-oss-20b') errors.push('GROQ_MODEL must use the configured free-tier model')
     const caps: Record<string, number> = {AI_DAILY_REQUEST_LIMIT:100, AI_COMMENTARY_RPD:40,

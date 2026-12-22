@@ -21,6 +21,7 @@ test('production configuration rejects missing, local and mismatched credentials
   assert.ok(!errors.join(' ').includes('secret'))
   assert.ok(validateProductionConfig({...env,AI_PROVIDER:'compatible'}).length)
   assert.deepEqual(validateProductionConfig({...env,PROCESS_ROLE:'web',TICK_ENABLED:'0',WORKER_ENABLED:'0'}),[])
+  assert.deepEqual(validateProductionConfig({...env,GROQ_API_KEY:''}),[])
   assert.ok(validateProductionConfig({...env,TICK_ENABLED:'0'}).length)
 })
 test('AI budget reserves atomically before a call and rejects exhausted limits',async()=>{

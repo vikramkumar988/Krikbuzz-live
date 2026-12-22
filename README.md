@@ -27,7 +27,7 @@ For a local Node development server, install Node 24, start `docker compose up -
 
 Without a provider, Ask uses a labeled database fallback for supported questions. Chat permits a narrow set of fixed cricket phrases and otherwise fails closed. The feed continues with factual lines.
 
-The backend uses the Groq free-tier endpoint. Set AI_ENABLED=1 and GROQ_API_KEY in the ignored backend environment only after verifying the account is free. See [AI setup](AI_PROVIDER_SETUP.md) and [quota analysis](FREE_TIER_QUOTA_ANALYSIS.md). The local fixture does not establish real model quality. The explicit live smoke requires CONFIRM_GROQ_FREE=1.
+The backend uses the Groq free-tier endpoint. Set AI_ENABLED=1, GROQ_API_KEY and GROQ_FREE_PLAN_CONFIRMED=1 in the ignored backend environment only after verifying the account is free. See [AI setup](AI_PROVIDER_SETUP.md) and [quota analysis](FREE_TIER_QUOTA_ANALYSIS.md). The local fixture does not establish real model quality. The explicit live smoke requires CONFIRM_GROQ_FREE=1.
 
 For zero-personal-expenditure deployment, see [Zero-cost deployment](ZERO_COST_DEPLOYMENT.md). No resources have been provisioned.
 

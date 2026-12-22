@@ -6,7 +6,7 @@ export type Lane = 'commentary'|'ask'|'moderation'
 export function providerConfig() {
   const provider=process.env.AI_PROVIDER || 'groq'
   if(process.env.AI_ENABLED!=='1')return null
-  if(provider==='groq')return process.env.GROQ_API_KEY ? {provider, key:process.env.GROQ_API_KEY,
+  if(provider==='groq')return process.env.GROQ_API_KEY && process.env.GROQ_FREE_PLAN_CONFIRMED==='1' ? {provider, key:process.env.GROQ_API_KEY,
     model:process.env.GROQ_MODEL||'openai/gpt-oss-20b',base:'https://api.groq.com/openai/v1'} : null
   if(provider==='compatible' && process.env.AI_BASE_URL && process.env.AI_API_KEY && process.env.AI_MODEL) {
     try {
@@ -76,7 +76,7 @@ export async function providerModel<T>(instruction:string,data:unknown,schema:z.
   let status='network_error', retrySeconds=0, usage: {prompt_tokens?:number;completion_tokens?:number}|undefined
   try {
     const response=await fetch(config.base+'/chat/completions',{method:'POST',
-      headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
+      headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),redirect:'error',
       body:JSON.stringify({model:config.model,temperature:0,max_completion_tokens:max,
         ...(config.provider==='groq'&&config.model.startsWith('openai/gpt-oss-')?{reasoning_effort:'low'}:{}),
         response_format:{type:'json_object'},messages})})
@@ -102,7 +102,8 @@ export async function providerHealth() {
   const day=(await pool.query("SELECT * FROM ai_usage_windows WHERE window_key='day:'||to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD') ORDER BY lane")).rows
   const circuit=config?(await pool.query('SELECT failures,retry_after,last_status FROM ai_provider_state WHERE provider_key=$1 AND retry_after>now()',[JSON.stringify([config.provider,config.model])])).rows[0]:null
   const reason=config?'configured':process.env.AI_ENABLED!=='1'?'disabled':
-    (process.env.AI_PROVIDER||'groq')==='groq'&&!process.env.GROQ_API_KEY?'missing_groq_key':'invalid_provider_configuration'
+    (process.env.AI_PROVIDER||'groq')==='groq'&&!process.env.GROQ_API_KEY?'missing_groq_key':
+    (process.env.AI_PROVIDER||'groq')==='groq'&&process.env.GROQ_FREE_PLAN_CONFIRMED!=='1'?'free_plan_unconfirmed':'invalid_provider_configuration'
   return {configured:!!config,reason,provider:config?.provider||'disabled',model:config?.model||null,
     liveConnectivity:'not probed',cooldown:circuit||null,usage:day.map(r=>({lane:r.lane,requests:r.requests,reservedTokens:Number(r.reserved_tokens),
       inputTokens:Number(r.input_tokens),outputTokens:Number(r.output_tokens),failures:r.failures,lastStatus:r.last_status}))}

@@ -42,3 +42,18 @@ test('compatible fixture rejects remote URLs and provider failures are explicit'
     for(const [k,v] of Object.entries(previous))if(v===undefined)delete process.env[k];else process.env[k]=v
   }
 })
+
+test('Groq stays disabled until the free plan is explicitly verified',()=>{
+  const keys=['AI_ENABLED','AI_PROVIDER','GROQ_API_KEY','GROQ_FREE_PLAN_CONFIRMED']
+  const previous=Object.fromEntries(keys.map(k=>[k,process.env[k]]))
+  try {
+    Object.assign(process.env,{AI_ENABLED:'1',AI_PROVIDER:'groq',GROQ_API_KEY:'fixture-only',GROQ_FREE_PLAN_CONFIRMED:'0'})
+    assert.equal(providerConfig(),null)
+    process.env.GROQ_FREE_PLAN_CONFIRMED='1'
+    assert.equal(providerConfig()?.provider,'groq')
+    delete process.env.GROQ_API_KEY
+    assert.equal(providerConfig(),null)
+  } finally {
+    for(const [k,v] of Object.entries(previous))if(v===undefined)delete process.env[k];else process.env[k]=v
+  }
+})
