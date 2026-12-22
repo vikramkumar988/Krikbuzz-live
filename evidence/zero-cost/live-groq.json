@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "d08d469",
+  "environment": "Local disposable PostgreSQL, configured Groq free-plan confirmation, synthetic match data",
+  "model": "openai/gpt-oss-20b",
+  "runs": [
+    {
+      "status": "pass",
+      "askSource": "model",
+      "commentarySource": "model-cache",
+      "moderationSource": "model",
+      "usage": [
+        {"lane": "ask", "requests": 1, "inputTokens": 250, "outputTokens": 44, "failures": 0},
+        {"lane": "commentary", "requests": 1, "inputTokens": 166, "outputTokens": 71, "failures": 0},
+        {"lane": "moderation", "requests": 1, "inputTokens": 165, "outputTokens": 43, "failures": 0}
+      ]
+    },
+    {
+      "status": "pass",
+      "scoreSource": "model",
+      "wicketSource": "model",
+      "summarySource": "model",
+      "usage": [
+        {"lane": "ask", "requests": 2, "inputTokens": 500, "outputTokens": 117, "failures": 0},
+        {"lane": "commentary", "requests": 1, "inputTokens": 290, "outputTokens": 89, "failures": 0}
+      ]
+    }
+  ],
+  "limits": "Six test requests only. Account billing status and total daily usage were not independently verified."
+}

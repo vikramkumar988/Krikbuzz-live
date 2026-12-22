@@ -1,5 +1,11 @@
 # Zero-cost evaluation
 
+## Live Groq follow-up
+
+Two live checks passed using synthetic match data and the configured free-plan guard. All three visible Ask suggestions, moderation, cached commentary and one innings summary used the model. Six requests reported 1,371 input and 364 output tokens. See [live-groq.json](zero-cost/live-groq.json). Account-wide billing and sustained usage were not independently verified.
+
+## Local regression run
+
 Full local suite source b95a24c5922e1398cf9248bf1ef6464628a50db7. Final source recheck d08d4693729be413716f6cbce67cc1c75347a7ad. PostgreSQL 18, archived Redis 3.2, local Edge and a synthetic provider fixture. The initial quota assertion failed and was corrected, then passed on rerun. No live provider, hosted deployment or physical push was tested.
 
 | Check | Result | Duration | Evidence |

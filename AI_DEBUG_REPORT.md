@@ -12,4 +12,4 @@ The provider adapter handles missing credentials, timeouts, 429 and invalid resp
 
 ## Evidence and limits
 
-See [evidence/results.md](evidence/results.md) for the latest actual local test results. The isolated provider fixture tests request handling and validation without contacting an external model. Browser checks exercise the disabled-provider fallback. A real Groq response and real daily usage have not been verified because no free key was available. No paid calls or deployment were made.
+See [evidence/results.md](evidence/results.md) for local tests. Browser checks exercise the disabled-provider fallback. After a key was configured with the free-plan guard, two live Groq checks passed for the three visible Ask suggestions, moderation, cached commentary and an innings summary. The six requests and provider-reported tokens are recorded in [live-groq.json](evidence/zero-cost/live-groq.json). This does not establish ongoing model quality or account-wide daily usage. No deployment was made.
