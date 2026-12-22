@@ -1,0 +1,13 @@
+# Free-tier quota analysis
+
+The [Groq rate-limit documentation](https://console.groq.com/docs/rate-limits) listed `openai/gpt-oss-20b` at 10 requests/minute, 100 requests/day, 8,000 tokens/minute and 200,000 tokens/day when checked. These are planning figures. The account console is authoritative and limits can change.
+
+At a 2.4-second delivery interval the simulator produces approximately 36,000 deliveries/day. One model request per ball would require 360 times the listed daily request quota, before Ask or moderation. Even 50 spectators must not multiply that demand. The implementation cannot guarantee a distinct live LLM completion for every delivery on this free plan.
+
+The default local limits are 100 requests/day total, split into 40 commentary, 30 Ask and 30 moderation. The shared PostgreSQL reservation also caps traffic at 8 requests/minute, 7,000 reserved tokens/minute and 180,000 reserved tokens/day. Reservations include UTF-8 input bytes and maximum output allowance, so they can be more restrictive than actual token use. Failed requests consume a reservation. Windows use UTC and are shared by all instances. The provider can still impose stricter limits or return 429.
+
+One validated batch supplies reusable commentary styles for seven event categories. Results are cached persistently by provider and model, and each ball has one durable result. Summary jobs use the remaining commentary allocation. After exhaustion, factual deterministic summaries and lines continue. AI moderation remains available within its lane, with a narrow rule-based fallback for fixed benign phrases. Other chat fails closed. Ask uses a labeled database fallback when its lane is exhausted. Provider failures trigger a shared exponential cooldown, and style generation uses exponential backoff.
+
+This preserves continuous scoring and shared commentary. It cannot provide a fresh LLM-generated line, LLM summary and model moderation for every event indefinitely on the stated quota. A genuinely free, adequately provisioned local model on existing hardware could cover more requests if measured capacity permits. Another option is additional legitimate free capacity allowed by provider terms, with no paid upgrades or quota evasion. Neither option has been verified here.
+
+Actual provider-reported usage is recorded per UTC day in `ai_usage_windows` and exposed through admin diagnostics. Local fixture usage is synthetic. No real Groq key was available for live consumption measurement, so live token cost and throughput remain unverified. The provider's asynchronous batch service is unsuitable for live per-ball latency and may have separate billing terms. See [Groq batch documentation](https://console.groq.com/docs/batch).

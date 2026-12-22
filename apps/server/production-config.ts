@@ -1,6 +1,6 @@
 import { createECDH, timingSafeEqual } from 'node:crypto'
 
-// Render Blueprints cannot interpolate service references into a URL.
+// Accept separately supplied Redis host and password where needed.
 export function configurePrivateRedis(env: NodeJS.ProcessEnv) {
   if (env.REDIS_URL || !env.REDIS_HOST || !env.REDIS_PASSWORD) return
   if (!/^[a-zA-Z0-9.-]+$/.test(env.REDIS_HOST)) throw Error('Invalid REDIS_HOST')
@@ -25,15 +25,19 @@ export function validateProductionConfig(env: NodeJS.ProcessEnv): string[] {
   }
   connection('DATABASE_URL', ['postgres:', 'postgresql:'], true)
   connection('REDIS_URL', ['redis:', 'rediss:'], false)
+  try { if (!new URL(env.REDIS_URL || '').password) throw Error() }
+  catch { errors.push('REDIS_URL must include a password') }
   if (env.AI_ENABLED !== '0' && env.AI_ENABLED !== '1') errors.push('AI_ENABLED must be 0 or 1')
   if (env.AI_ENABLED === '1') {
-    requireValue('OPENAI_API_KEY'); requireValue('OPENAI_MODEL')
-    if (!/^[1-9]\d*$/.test(env.AI_DAILY_REQUEST_LIMIT || '') ||
-        Number(env.AI_DAILY_REQUEST_LIMIT) > 10000000) errors.push('AI_DAILY_REQUEST_LIMIT must be 1 to 10000000')
-    try {
-      const url = new URL(env.OPENAI_BASE_URL || 'https://api.openai.com/v1')
-      if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw Error()
-    } catch { errors.push('OPENAI_BASE_URL must be an HTTPS URL without credentials, query or fragment') }
+    requireValue('GROQ_API_KEY')
+    if (env.AI_PROVIDER && env.AI_PROVIDER !== 'groq') errors.push('Production AI_PROVIDER must be groq')
+    if (env.GROQ_MODEL && env.GROQ_MODEL !== 'openai/gpt-oss-20b') errors.push('GROQ_MODEL must use the configured free-tier model')
+    const caps: Record<string, number> = {AI_DAILY_REQUEST_LIMIT:100, AI_COMMENTARY_RPD:40,
+      AI_ASK_RPD:30, AI_MODERATION_RPD:30, AI_RPM:8, AI_TPM:7000, AI_TPD:180000}
+    for (const [key, max] of Object.entries(caps)) {
+      if (env[key] && (!/^[1-9]\d*$/.test(env[key]!) || Number(env[key]) > max))
+        errors.push(key + ' must be between 1 and ' + max)
+    }
   }
   if (env.REQUIRE_PUSH === '1' || env.VAPID_PUBLIC_KEY || env.VAPID_PRIVATE_KEY || env.VAPID_SUBJECT) {
     try {
@@ -47,6 +51,7 @@ export function validateProductionConfig(env: NodeJS.ProcessEnv): string[] {
       if (!['mailto:', 'https:'].includes(subject.protocol) || !subject.pathname && !subject.hostname) throw Error()
     } catch { errors.push('VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT must form a valid push configuration') }
   }
-  if (env.TICK_ENABLED === '0' || env.WORKER_ENABLED === '0') errors.push('Simulation and workers must be enabled')
+  if (env.PROCESS_ROLE !== 'web' && env.PROCESS_ROLE !== 'worker' && env.PROCESS_ROLE !== 'simulator' &&
+      (env.TICK_ENABLED === '0' || env.WORKER_ENABLED === '0')) errors.push('Simulation and workers must be enabled in the combined role')
   return errors
 }

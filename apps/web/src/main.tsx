@@ -42,7 +42,7 @@ function App() {
   const [user,setUser]=useState<User|null>(null), [auth,setAuth]=useState(false), [authMode,setAuthMode]=useState<'login'|'signup'>('login')
   const [authError,setAuthError]=useState(''), [busy,setBusy]=useState(false)
   const [messages,setMessages]=useState<Message[]>([]), [draft,setDraft]=useState(''), [chatError,setChatError]=useState('')
-  const [question,setQuestion]=useState(''), [answer,setAnswer]=useState<{text:string;asOf:string;seqs:number[]}|null>(null), [askError,setAskError]=useState('')
+  const [question,setQuestion]=useState(''), [answer,setAnswer]=useState<{text:string;asOf:string;seqs:number[];source?:string}|null>(null), [askError,setAskError]=useState('')
   const [scope,setScope]=useState<Recap|null>(null), [historical,setHistorical]=useState<Ball|null>(null)
   const [recapOpen,setRecapOpen]=useState(false), [recapBalls,setRecapBalls]=useState<Ball[]>([]), [recapMore,setRecapMore]=useState(false)
   const [bucket,setBucket]=useState(''), [predictionMsg,setPredictionMsg]=useState(''), [rankings,setRankings]=useState<any[]>([]), [mine,setMine]=useState<any[]>([])
@@ -159,8 +159,8 @@ function App() {
     try {
       const s=scope?{fromSeq:scope.from,toSeq:scope.to,asOfSeq:scope.to}:historical?{fromSeq:historical.seq,toSeq:historical.seq,asOfSeq:historical.seq}:undefined
       const r=await fetch('/api/matches/demo/ask',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({question,scope:s})})
-      const body=await r.json();if(!r.ok)throw Error(r.status===503?'Match assistant is temporarily unavailable. Your question is saved here.':body.error||'Ask failed')
-      setAnswer({text:body.answer,asOf:r.headers.get('X-As-Of-Seq')||'',seqs:(r.headers.get('X-Source-Seqs')||'').split(',').filter(Boolean).map(Number)})
+        const body=await r.json();if(!r.ok)throw Error(body.error||'Ask failed')
+        setAnswer({text:body.answer,source:body.source,asOf:r.headers.get('X-As-Of-Seq')||'',seqs:(r.headers.get('X-Source-Seqs')||'').split(',').filter(Boolean).map(Number)})
     } catch(e){setAskError((e as Error).message)} finally{setBusy(false)}
   }
   function startVoice() {
@@ -242,7 +242,7 @@ function App() {
             <progress id="replay-progress" value={Math.max(0,progress.at-progress.from)} max={progress.through-progress.from}/></section>}
           {state.state.lastResult&&<section className="result-strip"><span className="eyebrow">PREVIOUS RESULT</span><strong>{state.state.lastResult.text}</strong><small>Cycle {state.state.lastResult.cycleId}</small></section>}
           {Object.entries(state.summaries).slice(-1).map(([seq,summary]:[string,any])=><section className="history-detail" key={seq}>
-            <div className="eyebrow">INNINGS HIGHLIGHTS · AI</div><h3>Innings {summary.innings}</h3>
+            <div className="eyebrow">INNINGS HIGHLIGHTS · {summary.source==='model'?'AI':'RECORDED DATA'}</div><h3>Innings {summary.innings}</h3>
             {summary.highlights?.map((h:any)=><button className="feed-row" key={h.id??h.seq} onClick={async()=>{
               const r=await api<{balls:Ball[]}>('/matches/demo/evidence?asOfSeq='+seq+'&seqs='+h.seq)
               if(r.balls[0])inspect(r.balls[0])
@@ -309,7 +309,7 @@ function App() {
               <form onSubmit={askQuestion}><label htmlFor="question">Your question</label><textarea id="question" value={question} maxLength={500} onChange={e=>setQuestion(e.target.value)} placeholder="Ask about the match…"/>
                 <div className="ask-actions"><button type="button" className="outline-button" onClick={startVoice}><Icon name="mic" size={18}/>{voice?'Cancel':'Voice'}</button><button className="primary-button" disabled={busy||!question.trim()||status!=='Live'}>Ask <Icon name="arrow" size={18}/></button></div></form>
               {(askError||voiceError)&&<p className="feedback" role="alert">{askError||voiceError}</p>}
-              {answer&&<div className="answer" role="status"><div className="eyebrow">AS OF #{answer.asOf}</div><p>{answer.text}</p>
+                {answer&&<div className="answer" role="status"><div className="eyebrow">AS OF #{answer.asOf} · {answer.source==='model'?'AI interpretation':'Database fallback'}</div><p>{answer.text}</p>
                 <div className="source-list">{answer.seqs.slice(-20).map(n=><button key={n} onClick={async()=>{const r=await api<{balls:Ball[]}>('/matches/demo/history?since='+(n-1)+'&limit=1');if(r.balls[0])inspect(r.balls[0])}}>#{n}</button>)}</div></div>}
             </div>}
           </section>
@@ -344,6 +344,11 @@ function AdminPanel({token,user,signIn}:{token:string;user:User|null;signIn:()=>
       <div className="target-line">Sampled {new Date(data.sampledAt).toLocaleString()}</div>
       <table><tbody>{[['Instance',data.instance],['Local sockets',data.localSockets],['Hub sequence',data.hubSeq],['Durable sequence',data.durableSeq],['Last delivery gap (ms)',data.lastGapMs??'Unavailable'],['AI configured',data.aiEnabled?'Yes':'No'],['Commentary finalized',data.coverage.finalized+' / '+data.coverage.eligible]].map(([k,v])=><tr key={String(k)}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
       <h2>Instances</h2>{data.instances.length?data.instances.map((i:any)=><p key={i.instance}>{i.instance} · {i.sockets} sockets · hub #{i.hubSeq} · {i.sampledAt}</p>):<p>Redis instance metrics unavailable.</p>}
+      <h2>AI usage today</h2>
+      <p className="subtext">{data.ai.provider} · {data.ai.model||'No model'} · Live connectivity {data.ai.liveConnectivity}</p>
+      {data.ai.cooldown&&<p>Provider cooling down until {new Date(data.ai.cooldown.retry_after).toLocaleString()} · {data.ai.cooldown.last_status}</p>}
+      {data.ai.usage.length?<table><thead><tr><th>Lane</th><th>Requests</th><th>Input tokens</th><th>Output tokens</th><th>Failures</th></tr></thead>
+        <tbody>{data.ai.usage.map((u:any)=><tr key={u.lane}><th>{u.lane}</th><td>{u.requests}</td><td>{u.inputTokens}</td><td>{u.outputTokens}</td><td>{u.failures}</td></tr>)}</tbody></table>:<p>No requests recorded today.</p>}
       <h2>Jobs</h2><table><thead><tr><th>Kind</th><th>Status</th><th>Count</th><th>Attempts</th></tr></thead><tbody>{data.jobs.map((j:any)=><tr key={j.kind+j.status}><th>{j.kind}</th><td>{j.status}</td><td>{j.count}</td><td>{j.attempts}</td></tr>)}</tbody></table>
       <h2>Recorded probe</h2>{data.probe?<><p>{data.probe.environment} · {data.probe.startedAt} · {data.probe.exitCode===0?'Pass':'Fail'}</p>
         <p className="subtext">Source {data.probe.sourceCommit.slice(0,12)} · {data.probe.stats?.clients??'—'} clients · {data.probe.stats?.balls??'—'} balls · max {data.probe.stats?.maxMs??'—'} ms</p>
@@ -406,7 +411,7 @@ function Feed({state,inspect,selectedOver,clearOver,mine}:{state:PublicState;ins
     {selectedOver!==null&&<div className="filter-row">Cycle {selectedOver.cycleId} · I{selectedOver.innings} · Over {selectedOver.over} {prediction&&<b>{prediction.points??0} pts · {prediction.status}</b>}<button className="text-button" onClick={clearOver}>Clear filter</button></div>}
     {rows.length?rows.map(b=><button className="feed-row" key={b.seq} onClick={()=>inspect(b)}>
       <span className={chip(b)}>{label(b)}</span>
-      <span className="feed-copy"><small>Over {b.over} · #{b.seq} · {state.lines[b.seq]?'AI commentary':'Score event'}</small><b>{state.lines[b.seq]||factualLine(b)}</b></span>
+      <span className="feed-copy"><small>Over {b.over} · #{b.seq} · {state.lines[b.seq]?'AI-assisted commentary':'Score event'}</small><b>{state.lines[b.seq]||factualLine(b)}</b></span>
       <span className="feed-score"><small>Score</small>{b.scoreAfter.runs}/{b.scoreAfter.wickets}</span>
     </button>):<p className="subtext">The first delivery will appear here shortly.</p>}
   </div>
@@ -435,7 +440,7 @@ function Scorecard({state,selection,setSelection,selectOver}:{state:PublicState;
       {s.bowlers.map((b,i)=>({b,i})).filter(({b})=>b.legal||b.runs).map(({b,i})=><tr key={i}><th>{teams[1-opt.team].players[i]}</th><td>{overs(b.legal)}</td><td>{b.runs}</td><td>{b.wickets}</td></tr>)}
     </tbody></table></div>
     {m.result&&<p className="target-line">Last result · {m.result}</p>}
-    {Object.entries(state.summaries).slice(-1).map(([seq,r]:[string,any])=><div className="summary" key={seq}><h3>Innings highlights</h3>{r.highlights?.map((h:any)=><p key={h.id}>#{h.seq} · {h.text}</p>)}</div>)}
+    {Object.entries(state.summaries).slice(-1).map(([seq,r]:[string,any])=><div className="summary" key={seq}><h3>Innings highlights</h3><p className="subtext">{r.source==='model'?'AI-selected highlights':'Database highlights'}</p>{r.highlights?.map((h:any)=><p key={h.id}>#{h.seq} · {h.text}</p>)}</div>)}
   </div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

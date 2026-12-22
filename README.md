@@ -25,17 +25,13 @@ For a local Node development server, install Node 24, start `docker compose up -
 
 ## AI and notifications
 
-`AI_WORKER_CONCURRENCY` controls concurrent commentary and summary jobs per instance. It defaults to 6 and is capped at 8. Push runs independently. `DB_POOL_MAX` controls the PostgreSQL pool per instance, defaults to 12 and is capped at 50. Size the database connection limit for all replicas and workers.
+Without a provider, Ask uses a labeled database fallback for supported questions. Chat permits a narrow set of fixed cricket phrases and otherwise fails closed. The feed continues with factual lines.
 
-Without a provider, score events continue normally. Ask and chat fail closed with a retryable 503. The feed labels factual score events and AI commentary separately. No model calls are made unless `AI_ENABLED=1` and both `OPENAI_API_KEY` and `OPENAI_MODEL` are set.
+The backend uses the Groq free-tier endpoint. Set AI_ENABLED=1 and GROQ_API_KEY in the ignored backend environment only after verifying the account is free. See [AI setup](AI_PROVIDER_SETUP.md) and [quota analysis](FREE_TIER_QUOTA_ANALYSIS.md). The local fixture does not establish real model quality. The explicit live smoke requires CONFIRM_GROQ_FREE=1.
 
-Provide a server-side OpenAI API key and a model supporting JSON chat completions, such as `gpt-4o-mini`. Set a spending limit and verify quota before enabling it. Continuous commentary generates approximately 36,000 requests per day at the default cadence, plus chat, Ask and summaries. Enabling the provider can incur charges. Set these values in ignored .env or a hosting secret store and rebuild/restart the service as appropriate. Never put keys in client code or commit them.
+For zero-personal-expenditure deployment, see [Zero-cost deployment](ZERO_COST_DEPLOYMENT.md). No resources have been provisioned.
 
-`OPENAI_BASE_URL` defaults to the OpenAI v1 endpoint. Change it only for a trusted compatible service. The isolated fixture uses a local endpoint and is never evidence of a real model run.
-
-Jobs created while AI is disabled are marked unavailable. Enabling AI processes new deliveries. Historical jobs require a deliberate requeue after reviewing the expected cost. Run `npm run ai:smoke` only after setting `CONFIRM_AI_SPEND=1` and authorizing provider charges.
-
-For push, configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on the server. A subject can be a mailto address. The browser requires a secure context, notification permission and a supported push service. Localhost is a secure context in supported browsers. Use Manage alerts to subscribe or unsubscribe. Background device delivery remains unverified until tested on a supported device.
+For push, configure VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT on the server. A subject can be a mailto address. The browser requires a secure context, notification permission and a supported push service. Use Manage alerts to subscribe or unsubscribe. Background device delivery remains unverified until tested on a supported device.
 
 ## Accounts and administration
 

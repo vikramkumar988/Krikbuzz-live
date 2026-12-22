@@ -1,0 +1,117 @@
+name: krikbuzz-zero
+x-backend: &backend
+  build:
+    context: .
+    target: backend
+  restart: unless-stopped
+  environment: &environment
+    NODE_ENV: production
+    DATABASE_URL: postgres://krikbuzz:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/krikbuzz
+    REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
+    DB_POOL_MAX: "4"
+    AI_ENABLED: ${AI_ENABLED:-0}
+    AI_PROVIDER: groq
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    GROQ_MODEL: openai/gpt-oss-20b
+    VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?Set VAPID_PUBLIC_KEY}
+    VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?Set VAPID_PRIVATE_KEY}
+    VAPID_SUBJECT: ${VAPID_SUBJECT:?Set VAPID_SUBJECT}
+    REQUIRE_PUSH: "1"
+  depends_on: &dependencies
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: krikbuzz
+      POSTGRES_DB: krikbuzz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U krikbuzz -d krikbuzz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  web-a:
+    <<: *backend
+    environment:
+      <<: *environment
+      PROCESS_ROLE: web
+      INSTANCE_ID: web-a
+      TICK_ENABLED: "0"
+      WORKER_ENABLED: "0"
+    healthcheck: &web-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  web-b:
+    <<: *backend
+    environment:
+      <<: *environment
+      PROCESS_ROLE: web
+      INSTANCE_ID: web-b
+      TICK_ENABLED: "0"
+      WORKER_ENABLED: "0"
+    healthcheck: *web-health
+  worker:
+    <<: *backend
+    command: ["node", "dist/server/apps/server/runner.js", "worker"]
+    environment:
+      <<: *environment
+      AI_WORKER_CONCURRENCY: "3"
+  simulator:
+    <<: *backend
+    command: ["node", "dist/server/apps/server/runner.js", "simulator"]
+    environment:
+      <<: *environment
+      AI_ENABLED: "0"
+      GROQ_API_KEY: ""
+  frontend:
+    build:
+      context: .
+      target: frontend
+    restart: unless-stopped
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Set PUBLIC_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      web-a:
+        condition: service_healthy
+      web-b:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:
+  caddyconfig:

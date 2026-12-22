@@ -11,6 +11,7 @@ import { HttpError, signup, login, requireUser, admitChat } from './auth.js'
 import { Hub } from './hub.js'
 import { writeBall, predict } from './writer.js'
 import { aiEnabled, moderate, ask, workOne, notice } from './ai.js'
+import { providerHealth } from './provider.js'
 import { pushEnabled, subscribe, unsubscribe, workPush } from './push.js'
 import { describeMatch } from '../../packages/cricket/engine.js'
 import { serializeHistory } from './history.js'
@@ -145,7 +146,7 @@ app.post('/api/matches/:id/chat',async req=>{
     }
   }
   await admitChat(u.id)
-  await moderate(b.text)
+  const moderationSource=await moderate(b.text)
   const message=await transaction(async c=>{
     // Serialize insertion and notification IDs across concurrent chat requests.
     await c.query('SELECT pg_advisory_xact_lock(73148)')
@@ -161,7 +162,7 @@ app.post('/api/matches/:id/chat',async req=>{
     return msg
   })
   await hub.notify()
-  return {message}
+  return {message,moderationSource}
 })
 app.post('/api/matches/:id/ask',async (req,reply)=>{
   await requireUser(req); const id=await matchId(req.params)
@@ -169,7 +170,7 @@ app.post('/api/matches/:id/ask',async (req,reply)=>{
     scope:z.object({fromSeq:cursor.optional(),toSeq:cursor.optional(),asOfSeq:cursor.optional()}).strict().optional()}),req.body)
   const r=await ask(id,b.question,b.scope)
   reply.header('X-As-Of-Seq',r.asOf).header('X-Source-Seqs',r.seqs.slice(-100).join(','))
-  return {answer:r.answer}
+  return {answer:r.answer,source:r.source}
 })
 app.post('/api/matches/:id/simulate',async req=>{
   await requireUser(req,true); const id=await matchId(req.params)
@@ -191,7 +192,7 @@ app.get('/api/admin/diagnostics',async req=>{
   } catch {}
   return {instance:hub.instance,localSockets:hub.peers.size,hubSeq:hub.last,durableSeq:row.latest_seq,
     lastGapMs:balls.length===2?Number(balls[0].ms)-Number(balls[1].ms):null,
-    nextDueAt:row.next_due_at,jobs,coverage,probe,instances:await hub.instances(),aiEnabled:aiEnabled(),sampledAt:new Date().toISOString(),
+    nextDueAt:row.next_due_at,jobs,coverage,probe,instances:await hub.instances(),aiEnabled:aiEnabled(),ai:await providerHealth(),sampledAt:new Date().toISOString(),
     collection:'PostgreSQL on request; Redis instance heartbeats every 5 seconds, expire after 15 seconds. Hub sequence is server-side.'}
 })
 
@@ -225,7 +226,7 @@ const concurrency=Math.max(1,Math.min(8,Number(process.env.AI_WORKER_CONCURRENCY
 const workers=Array.from({length:concurrency},()=>{
   let busy=false
   return setInterval(async()=>{
-    if (busy || process.env.WORKER_ENABLED==='0' || !aiEnabled()) return
+    if (busy || process.env.WORKER_ENABLED==='0') return
     busy=true
     try { await workOne(hub) } catch(e) { console.error('AI worker failed',(e as Error).message) } finally { busy=false }
   },500)

@@ -2,11 +2,11 @@
 
 ## Deployment preparation
 
-Render is the recommended starting point for judging because paid web services support persistent connections and manual scaling with managed PostgreSQL and private networking. The default Blueprint uses Redis-compatible Valkey. A separate Blueprint provisions the Redis 8 engine on a private service with a persistent disk. Both choices retain a single database primary without an optional HA upgrade.
+The personal budget is ₹0. Paid Render Blueprints were removed. The proposed deployment uses one eligible Azure for Students VM within verified credits and spending protections. Eligibility and regional cost remain unverified. Compose separates web replicas, simulator and workers.
 
-Simulation and workers stay in each web process. PostgreSQL coordinates ownership across replicas. Production startup validates connection and push configuration. A shared UTC daily request limit bounds the number of AI calls, including retries. The 45,000 example limit and instance sizes require budget approval and a hosted load test.
+Groq free quotas cannot sustain a fresh model completion per ball. The backend caches validated style choices and stores one factual line per delivery. Ask and moderation have separate quota lanes. See [quota analysis](FREE_TIER_QUOTA_ANALYSIS.md).
 
-No hosting, provider spending, remote push or publication is authorized by these files. See [the deployment runbook](docs/DEPLOYMENT.md) for release and recovery procedures.
+No hosting, provider spending, remote push or publication is authorized. See [zero-cost deployment](ZERO_COST_DEPLOYMENT.md).
 
 ## Initial architecture
 
@@ -20,7 +20,7 @@ The independent evaluation used a disposable local PostgreSQL 18 cluster and sep
 
 ## AI and evidence
 
-The provider is disabled by default. Jobs created while disabled are marked unavailable. Historical work is not automatically billed when a key is later configured. A separate isolated fixture exercises integration with a local provider response. Its results do not establish real model quality.
+The provider is disabled by default. Workers finalize factual lines while it is disabled. A separate local provider fixture exercises integration without proving real model quality.
 
 The public contract permits optional cycle and evidence scope fields. Requests without a cycle use the current server target. A stale request without a cycle can be ambiguous after a complete cycle. Ranking ties are ordered by name and ID.
 

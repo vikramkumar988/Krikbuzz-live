@@ -32,9 +32,19 @@ try {
   await a.getByRole('button',{name:'Scorecard',exact:true}).click()
   await a.getByRole('heading',{name:'Runs by over'}).waitFor()
   await a.getByRole('button',{name:'Ask',exact:true}).click()
-  await a.getByLabel('Your question').fill('Who is the top scorer?')
-  await a.getByRole('button',{name:'Ask',exact:true}).last().click()
-  await a.getByRole('alert').waitFor()
+  const questions=['Who is the top scorer?','What is the current score?','Who took the last wicket?',
+    'How many sixes have been hit?','What is the current run rate?','How many runs are required to win?',
+    'What happened in the last over?','Which bowler has the most wickets?','Who scored the most boundaries?']
+  for(const [i,question] of questions.entries()){
+    if(i<3)await a.getByRole('button',{name:question,exact:true}).click()
+    else await a.getByLabel('Your question').fill(question)
+    const response=a.waitForResponse(r=>r.url().endsWith('/api/matches/demo/ask')&&r.request().method()==='POST')
+    await a.getByRole('button',{name:'Ask',exact:true}).last().click()
+    const r=await response
+    assert.equal(r.status(),200,question)
+    assert.equal((await r.json()).source,'deterministic',question)
+    await a.getByText(/Database fallback/).waitFor()
+  }
   await b.evaluate(()=>navigator.serviceWorker.ready)
   await phone.setOffline(true)
   await b.getByText('Offline',{exact:true}).first().waitFor()
@@ -47,5 +57,5 @@ try {
   await b.getByRole('button',{name:/Back live/}).click()
   await b.getByText(/While you were away/).waitFor()
   assert.deepEqual(errors,[])
-  console.log('PASS browser desktop/mobile, signup, prediction, scorecard, AI unavailable state, offline reload and recovery')
+  console.log('PASS browser desktop/mobile, signup, prediction, scorecard, 9 database-backed Ask questions, offline reload and recovery')
 } finally {await browser.close()}

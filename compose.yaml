@@ -2,9 +2,8 @@ x-server-env: &server-env
   DATABASE_URL: postgres://krikbuzz@db:5432/krikbuzz
   REDIS_URL: redis://redis:6379
   AI_ENABLED: ${AI_ENABLED:-0}
-  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-  OPENAI_MODEL: ${OPENAI_MODEL:-}
-  OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
   VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
   VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
   VAPID_SUBJECT: ${VAPID_SUBJECT:-}
@@ -88,9 +87,11 @@ services:
       DATABASE_URL: postgres://krikbuzz@db:5432/krikbuzz_fixture
       REDIS_URL: redis://redis:6379
       AI_ENABLED: "1"
-      OPENAI_MODEL: fixture
-      OPENAI_API_KEY: fixture-only
-      OPENAI_BASE_URL: http://provider-fixture:8080/v1
+      AI_PROVIDER: compatible
+      AI_MODEL: fixture
+      AI_API_KEY: fixture-only
+      AI_BASE_URL: http://provider-fixture:8080/v1
+      AI_ALLOW_LOCAL_FIXTURE: "1"
       TICK_ENABLED: "0"
       INSTANCE_ID: fixture-a
     ports:

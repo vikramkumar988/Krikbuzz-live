@@ -84,7 +84,7 @@ try {
     const snapshot=(await req('/matches/demo/snapshot')).body
     const summary=snapshot.ai.find(x=>x.kind==='summary')
     assert.equal(summary.result.highlights.length,3)
-    assert.ok(snapshot.ai.some(x=>x.kind==='commentary'&&x.result.source==='model'))
+    assert.ok(snapshot.ai.some(x=>x.kind==='commentary'&&x.result.source==='model-cache'))
   }
   await sleep(Math.max(0,10100-(Date.now()-windowStart)))
   assert.equal((await req('/matches/demo/chat',{text:'Civil after window'},a)).status,200)

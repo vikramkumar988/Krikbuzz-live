@@ -56,8 +56,8 @@ try {
   await ready('http://127.0.0.1:'+providerPort+'/health',provider)
   const api=start('dist/server/apps/server/main.js',{
     DATABASE_URL:dbUrl.href,REDIS_URL:'',PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',
-    TICK_ENABLED:'0',WORKER_ENABLED:'0',AI_ENABLED:'1',OPENAI_MODEL:'fixture',
-    OPENAI_API_KEY:'fixture-only',OPENAI_BASE_URL:'http://127.0.0.1:'+providerPort+'/v1'
+    TICK_ENABLED:'0',WORKER_ENABLED:'0',AI_ENABLED:'1',AI_PROVIDER:'compatible',AI_MODEL:'fixture',
+    AI_API_KEY:'fixture-only',AI_BASE_URL:'http://127.0.0.1:'+providerPort+'/v1'
   })
   const base='http://127.0.0.1:'+port
   await ready(base+'/api/ready',api)
@@ -163,8 +163,9 @@ try {
   // Simulate workers that died after claiming their leases.
   await pool.query("UPDATE jobs SET status='running',attempts=4,lease_until=now()-interval '1 second' WHERE kind='commentary' AND seq=1")
   await pool.query("UPDATE jobs SET status='running',attempts=1,lease_until=now()-interval '1 second' WHERE kind='commentary' AND seq=2")
-  process.env.AI_ENABLED='1';process.env.OPENAI_MODEL='fixture';process.env.OPENAI_API_KEY='fixture-only'
-  process.env.OPENAI_BASE_URL='http://127.0.0.1:'+providerPort+'/v1'
+  await pool.query("UPDATE jobs SET available_at=now()+interval '1 hour' WHERE kind='summary'")
+  process.env.AI_ENABLED='1';process.env.AI_PROVIDER='compatible';process.env.AI_MODEL='fixture';process.env.AI_API_KEY='fixture-only'
+  process.env.AI_BASE_URL='http://127.0.0.1:'+providerPort+'/v1'
   const {workOne}=await import('../dist/server/apps/server/ai.js')
   await workOne({notify:async()=>{}})
   const leases=(await pool.query("SELECT seq,status,attempts FROM jobs WHERE kind='commentary' AND seq IN (1,2) ORDER BY seq")).rows

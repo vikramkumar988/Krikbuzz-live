@@ -43,7 +43,8 @@ if(process.env.TEST_AI_DISABLED==='1'){
   const results=await Promise.all(Array.from({length:6},()=>req('/matches/demo/chat',{text:'Civil cricket discussion'},token)))
   assert.equal(results.filter(r=>r.status===503).length,5)
   assert.equal(results.filter(r=>r.status===429).length,1)
-  assert.equal((await req('/matches/demo/ask',{question:'Who is the top scorer?'},token)).status,503)
+  const fallback=await req('/matches/demo/ask',{question:'Who is the top scorer?'},token)
+  assert.equal(fallback.status,200);assert.equal(fallback.body.source,'deterministic')
 }
 if(process.env.TEST_ADMIN_EMAIL&&process.env.TEST_ADMIN_PASSWORD){
   const admin=await req('/auth/login',{email:process.env.TEST_ADMIN_EMAIL,password:process.env.TEST_ADMIN_PASSWORD})

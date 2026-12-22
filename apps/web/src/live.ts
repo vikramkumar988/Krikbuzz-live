@@ -106,7 +106,7 @@ export function useLive(onNotice:(v:any)=>void) {
           const snap=await api<MatchView & {balls:Ball[];ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot')
           if (!active) return
           const lines:Record<number,string>={},summaries:Record<number,any>={}
-          for (const a of snap.ai) { if(a.kind==='commentary')lines[a.seq]=a.result.text; else summaries[a.seq]=a.result }
+          for (const a of snap.ai) { if(a.kind==='commentary'){if(a.result.source!=='deterministic')lines[a.seq]=a.result.text} else summaries[a.seq]=a.result }
           commit({...snap,lines,summaries})
         }
         const url=new URL('/ws',location.href); url.protocol=location.protocol==='https:'?'wss:':'ws:'
@@ -134,7 +134,7 @@ export function useLive(onNotice:(v:any)=>void) {
               void api<{ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot').then(snap=>{
                 if(!active||!current)return
                 const lines={...current.lines},summaries={...current.summaries}
-                for(const a of snap.ai){if(a.kind==='commentary')lines[a.seq]=a.result.text;else summaries[a.seq]=a.result}
+                for(const a of snap.ai){if(a.kind==='commentary'){if(a.result.source!=='deterministic')lines[a.seq]=a.result.text}else summaries[a.seq]=a.result}
                 commit({...current,lines,summaries,aiEnabled:snap.aiEnabled})
               }).catch(()=>{})
               const range=recoveryRange(away,event.seq), original=away, recoveringSocket=socket
@@ -150,7 +150,7 @@ export function useLive(onNotice:(v:any)=>void) {
                 if(current)void save(current).catch(()=>{})
               }
             } else if (event.type==='commentary') {
-              commit({...current,lines:{...current.lines,[event.seq]:event.text}})
+              if(event.source!=='deterministic')commit({...current,lines:{...current.lines,[event.seq]:event.text}})
             } else if (event.type==='summary') {
               const summaries=Object.fromEntries(Object.entries({...current.summaries,[event.seq]:event}).slice(-6))
               commit({...current,summaries})

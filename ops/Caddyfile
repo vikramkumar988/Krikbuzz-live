@@ -1,0 +1,14 @@
+{$PUBLIC_HOST} {
+  @backend path /api/* /ws
+  handle @backend {
+    reverse_proxy web-a:3000 web-b:3000 {
+      lb_policy round_robin
+      health_uri /api/ready
+      health_interval 10s
+      health_timeout 3s
+    }
+  }
+  handle {
+    reverse_proxy frontend:80
+  }
+}

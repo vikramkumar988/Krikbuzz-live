@@ -82,8 +82,8 @@ try {
   const provider=service('tools/provider-fixture.mjs',{FIXTURE_LISTEN_HOST:'127.0.0.1',FIXTURE_LISTEN_PORT:String(providerPort)})
   await ready('http://127.0.0.1:'+providerPort+'/health',provider)
   const common={DATABASE_URL:dbUrl.href,DB_POOL_MAX:'4',REDIS_URL:redisUrl||'',HOST:'127.0.0.1',NODE_ENV:'production',
-    TICK_MS:'2400',AI_ENABLED:'1',OPENAI_MODEL:'fixture',OPENAI_API_KEY:'fixture-only',
-    OPENAI_BASE_URL:'http://127.0.0.1:'+providerPort+'/v1',VAPID_PUBLIC_KEY:'',VAPID_PRIVATE_KEY:'',VAPID_SUBJECT:''}
+    TICK_MS:'2400',AI_ENABLED:'1',AI_PROVIDER:'compatible',AI_MODEL:'fixture',AI_API_KEY:'fixture-only',
+    AI_BASE_URL:'http://127.0.0.1:'+providerPort+'/v1',VAPID_PUBLIC_KEY:'',VAPID_PRIVATE_KEY:'',VAPID_SUBJECT:''}
   const appA=service('dist/server/apps/server/main.js',{...common,PORT:String(aPort),INSTANCE_ID:'eval-a'})
   await ready(a+'/api/ready',appA)
   const appB=service('dist/server/apps/server/main.js',{...common,PORT:String(bPort),INSTANCE_ID:'eval-b'})
@@ -101,6 +101,9 @@ try {
   if(process.env.EVAL_REGRESSION_ONLY==='1'){
     await run('isolation',['tools/evaluator-regression.mjs',a,b],{DATABASE_URL:dbUrl.href})
   } else {
+  await run('oracle-self',['krikbuzz/checks/oracle.mjs'])
+  await run('free-ai',['tools/free-ai-check.mjs'],{TEST_PG_ADMIN_URL:adminUrl.href})
+  if(redisUrl)await run('roles',['tools/roles-check.mjs'],{TEST_PG_ADMIN_URL:adminUrl.href,TEST_ROLE_REDIS_URL:redisUrl})
   await run('ai-budget',['tools/ai-budget-check.mjs'],{DATABASE_URL:dbUrl.href,DB_POOL_MAX:'2',ALLOW_DISPOSABLE_AI_BUDGET_TEST:'1'})
   await run('db-recovery',['tools/db-recovery-check.mjs',a,b],{DATABASE_URL:dbUrl.href,ALLOW_DISPOSABLE_DB_RECOVERY_TEST:'1'})
   await run('contract',['tools/contract-check.mjs',a],auth)
@@ -124,7 +127,8 @@ try {
   }
   await run('public',['krikbuzz/checks/public.mjs',a])
   if(process.env.EVAL_QUICK!=='1')await run('live-50x30',['krikbuzz/checks/live.mjs',a,'50','30'])
-  const long=process.env.EVAL_QUICK==='1'?Promise.resolve():run('live-50x100',['krikbuzz/checks/live.mjs',a,'50','100'])
+  const runLong=()=>process.env.EVAL_QUICK==='1'?Promise.resolve():run('live-50x100',['krikbuzz/checks/live.mjs',a,'50','100'])
+  const long=process.env.EVAL_SERIAL==='1'?null:runLong()
   if(process.env.EVAL_BROWSER!=='0'){
     await run('browser',['tools/browser-check.mjs',c],{EVAL_SCREENSHOT_DIR:out})
     await run('responsive',['tools/design-interaction-check.mjs'],{AUDIT_URL:c})
@@ -134,7 +138,8 @@ try {
     await run('pwa-update',['tools/pwa-update-check.mjs',c])
     await run('delivery-fault-browser',['tools/delivery-fault-browser-check.mjs',c])
   }
-  await long
+  if(long)await long
+  else await runLong()
   }
 } finally {
   for(const child of children.reverse())await stop(child)

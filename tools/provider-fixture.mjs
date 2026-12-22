@@ -12,13 +12,16 @@ createServer(async(req,res)=>{
       else {if(data.text==='fixture slow')await new Promise(r=>setTimeout(r,1500));result={allowed:data.text!=='fixture abuse'}}
     } else if(instruction.startsWith('Classify')) {
       const q=data.question.toLowerCase()
-      const intent=q.includes('win')||q.includes('999')||q.includes('dropped')?'unsupported':
+      const intent=q.includes('will win')||q.includes('999')||q.includes('dropped')?'unsupported':
+        q.includes('required to win')?'chase':q.includes('last over')?'lastOver':q.includes('run rate')?'rate':
+        q.includes('most wickets')?'bowler':q.includes('most boundaries')?'boundaryLeader':q.includes('how many sixes')?'sixes':
         q.includes('top')||q.includes('scored the most')?'top':q.includes('boundary')||q.includes('boundaries')||q.includes('fours and sixes')?'boundaries':
         q.includes('extras')?'extras':q.includes('away')||q.includes('changed')||q.includes('miss between')?'range':q.includes('wicket')?'wicket':'score'
       result={intent}
-    } else if(instruction.startsWith('Choose'))result={style:'plain'}
+    } else if(instruction.startsWith('Choose'))result=data.categories?{styles:Object.fromEntries(data.categories.map(c=>[c,'plain']))}:{style:'plain'}
     else if(instruction.startsWith('Select'))result={ids:data.candidates.slice(0,3).map(c=>c.id)}
     else throw Error('Unknown fixture request')
-    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({choices:[{message:{content:JSON.stringify(result)}}]}))
+    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({choices:[{message:{content:JSON.stringify(result)}}],
+      usage:{prompt_tokens:100,completion_tokens:20}}))
   } catch {res.writeHead(400).end()}
 }).listen(Number(process.env.FIXTURE_LISTEN_PORT||8080),process.env.FIXTURE_LISTEN_HOST||'0.0.0.0')
