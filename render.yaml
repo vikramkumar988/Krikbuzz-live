@@ -1,0 +1,61 @@
+services:
+  - type: web
+    name: krikbuzz-live-web
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    numInstances: 2
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    preDeployCommand: node dist/server/apps/server/migrate.js
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: krikbuzz-live-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: krikbuzz-live-redis
+          property: connectionString
+      - key: DB_POOL_MAX
+        value: "8"
+      - key: AI_WORKER_CONCURRENCY
+        value: "3"
+      - key: AI_ENABLED
+        value: "1"
+      - key: AI_DAILY_REQUEST_LIMIT
+        value: "45000"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: REQUIRE_PUSH
+        value: "1"
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+  - type: keyvalue
+    name: krikbuzz-live-redis
+    region: singapore
+    plan: 256mb
+    maxmemoryPolicy: noeviction
+    persistenceMode: journal-snapshot
+    ipAllowList: []
+databases:
+  - name: krikbuzz-live-db
+    region: singapore
+    plan: 0.5c-1g
+    postgresMajorVersion: "18"
+    databaseName: krikbuzz
+    user: krikbuzz
+    diskSizeGB: 5
+    ipAllowList: []

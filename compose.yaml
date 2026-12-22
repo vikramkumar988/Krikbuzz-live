@@ -35,6 +35,7 @@ services:
       retries: 30
   app:
     build: .
+    command: ["node","dist/server/apps/server/main.js"]
     environment:
       <<: *server-env
       INSTANCE_ID: app-a
@@ -50,6 +51,7 @@ services:
   app-b:
     profiles: ["replicas"]
     build: .
+    command: ["node","dist/server/apps/server/main.js"]
     environment:
       <<: *server-env
       INSTANCE_ID: app-b
@@ -81,6 +83,7 @@ services:
   app-fixture:
     profiles: ["fixture"]
     build: .
+    command: ["node","dist/server/apps/server/main.js"]
     environment: &fixture-env
       DATABASE_URL: postgres://krikbuzz@db:5432/krikbuzz_fixture
       REDIS_URL: redis://redis:6379
@@ -102,6 +105,7 @@ services:
   app-fixture-b:
     profiles: ["fixture"]
     build: .
+    command: ["node","dist/server/apps/server/main.js"]
     environment:
       <<: *fixture-env
       INSTANCE_ID: fixture-b

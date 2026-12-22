@@ -91,6 +91,7 @@ try {
   const appC=service('dist/server/apps/server/main.js',{...common,PORT:String(cPort),TICK_ENABLED:'0',WORKER_ENABLED:'0',AI_ENABLED:'0'})
   await ready(c+'/api/ready',appC)
   pool=new pg.Pool({connectionString:dbUrl.href,max:2})
+  pool.on('error',()=>console.error('Disposable evaluation connection lost'))
   const email=randomUUID()+'@example.test',password=randomUUID()
   const signup=await fetch(a+'/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({email,password,name:'Evaluation admin'})})
@@ -100,6 +101,8 @@ try {
   if(process.env.EVAL_REGRESSION_ONLY==='1'){
     await run('isolation',['tools/evaluator-regression.mjs',a,b],{DATABASE_URL:dbUrl.href})
   } else {
+  await run('ai-budget',['tools/ai-budget-check.mjs'],{DATABASE_URL:dbUrl.href,DB_POOL_MAX:'2',ALLOW_DISPOSABLE_AI_BUDGET_TEST:'1'})
+  await run('db-recovery',['tools/db-recovery-check.mjs',a,b],{DATABASE_URL:dbUrl.href,ALLOW_DISPOSABLE_DB_RECOVERY_TEST:'1'})
   await run('contract',['tools/contract-check.mjs',a],auth)
   await run('disabled-ai',['tools/contract-check.mjs',c],{TEST_AI_DISABLED:'1'})
   await run('isolation',['tools/evaluator-regression.mjs',a,b],{DATABASE_URL:dbUrl.href})

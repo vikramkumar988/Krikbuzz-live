@@ -42,6 +42,20 @@ await migrate()
 await app.register(websocket,{options:{maxPayload:16384}})
 app.get('/api/health',async()=>({status:'ok'}))
 app.get('/api/ready',async()=>{ await pool.query('SELECT 1'); return {status:'ready'} })
+app.get('/api/health/dependencies',async (_req,reply)=>{
+  const redis=await hub.redisHealthy()
+  let database=false, simulation=false
+  try {
+    const row=(await pool.query("SELECT next_due_at > clock_timestamp() - interval '15 seconds' AS fresh FROM matches WHERE id='demo'")).rows[0]
+    database=true; simulation=Boolean(row?.fresh)
+  } catch {}
+  const healthy=database&&redis&&simulation
+  return reply.code(healthy?200:503).send({status:healthy?'ok':'degraded',database,redis,simulation})
+})
+app.get('/api/version',async()=>{
+  const revision=process.env.RENDER_GIT_COMMIT||process.env.APP_REVISION||''
+  return {revision:/^[a-f0-9]{40}$/i.test(revision)?revision:null}
+})
 app.post('/api/auth/signup',async req=>{
   const b=parse(credentials.extend({name:z.string().trim().min(2).max(50)}),req.body)
   return signup(b.email,b.password,b.name)

@@ -22,6 +22,7 @@ export async function checkRedis({a,b,redisUrl,stopRedis,startRedis}){
   }
   try{
     await sub.subscribe('krikbuzz:changes')
+    for(const base of [a,b])assert.equal((await fetch(base+'/api/health/dependencies')).status,200)
     for(const [i,base] of [a,b].entries()){
       const list=await (await fetch(base+'/api/matches')).json()
       const high=list.find(m=>m.id==='demo').latestSeq
@@ -44,6 +45,7 @@ export async function checkRedis({a,b,redisUrl,stopRedis,startRedis}){
     },'two instance heartbeats')
     const before=(await (await fetch(a+'/api/matches')).json()).find(m=>m.id==='demo').latestSeq
     await stopRedis()
+    await until(async()=> (await fetch(a+'/api/health/dependencies')).status===503,'Redis degradation health')
     await chat('During Redis interruption')
     await until(()=>streams.every(s=>s.filter(x=>x.type==='ball').some(x=>x.seq>=before+2)),'durable read repair')
     const outageThrough=Math.min(...streams.map(s=>s.filter(x=>x.type==='ball').at(-1).seq))
@@ -52,6 +54,7 @@ export async function checkRedis({a,b,redisUrl,stopRedis,startRedis}){
       assert.deepEqual(x,left.get(x.seq))
     const oldPublications=publications
     await startRedis()
+    await until(async()=> (await fetch(a+'/api/health/dependencies')).status===200,'Redis health recovery')
     await until(()=>publications>oldPublications,'Redis publication after restart')
     await chat('After Redis restart')
     for(const s of streams){

@@ -1,5 +1,16 @@
 # Requirements tracker
 
+## Deployment preparation
+
+| Requirement | Evidence | Status |
+| --- | --- | --- |
+| Always-on Node, two instances, HTTPS/WSS | [Render Blueprint](render.yaml) | Configured locally, hosted verification pending |
+| Persistent PostgreSQL and migrations | Blueprint, `apps/server/migrate.ts` | Configured locally, hosted verification pending |
+| Redis Pub/Sub | Managed Valkey Blueprint and [Redis 8 alternative](ops/render-redis.yaml) | Configured locally, hosted verification pending |
+| Simulation, AI and push workers | `apps/server/main.ts`, production validation | Configured locally, real provider and devices pending |
+| Secrets and monitoring | `apps/server/production-config.ts`, `/api/ready`, `/api/health/dependencies` | Configured locally |
+| Release and recovery checks | [Runbook](docs/DEPLOYMENT.md), `tools/verify-deployment.mjs` | Public tests await authorization |
+
 See the [evaluation table](evidence/EVALUATION.md) for evidence, limitations and estimated risk. The [run ledger](evidence/results.md) records commands and actual observations.
 
 | Requirement | Status |

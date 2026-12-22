@@ -1,5 +1,13 @@
 # Decisions
 
+## Deployment preparation
+
+Render is the recommended starting point for judging because paid web services support persistent connections and manual scaling with managed PostgreSQL and private networking. The default Blueprint uses Redis-compatible Valkey. A separate Blueprint provisions the Redis 8 engine on a private service with a persistent disk. Both choices retain a single database primary without an optional HA upgrade.
+
+Simulation and workers stay in each web process. PostgreSQL coordinates ownership across replicas. Production startup validates connection and push configuration. A shared UTC daily request limit bounds the number of AI calls, including retries. The 45,000 example limit and instance sizes require budget approval and a hosted load test.
+
+No hosting, provider spending, remote push or publication is authorized by these files. See [the deployment runbook](docs/DEPLOYMENT.md) for release and recovery procedures.
+
 ## Initial architecture
 
 Use Node, React, Fastify, PostgreSQL and Redis. The workspace is empty apart from the specification. PostgreSQL is the authority for sequencing and concurrency. Redis is optional for local single-instance operation and required for the multi-instance proof.

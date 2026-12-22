@@ -46,6 +46,16 @@ export class Hub {
       return keys.length?(await this.pub.mget(...keys)).filter(Boolean).map(x=>JSON.parse(x!)):[]
     } catch {return []}
   }
+  async redisHealthy() {
+    if (!this.pub || this.pub.status !== 'ready' || this.sub?.status !== 'ready') return false
+    let timer: NodeJS.Timeout | undefined
+    try {
+      return await Promise.race([
+        this.pub.ping().then(reply => reply === 'PONG'),
+        new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), 1000) })
+      ])
+    } catch { return false } finally { clearTimeout(timer) }
+  }
   async notify() { if (this.pub) await this.pub.publish('krikbuzz:changes','changed').catch(()=>{}); void this.poll() }
   broadcastBall(b: any) {
     for (const p of this.peers) offerPeer(p,b)

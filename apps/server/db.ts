@@ -6,11 +6,19 @@ import { newMatch } from '../../packages/cricket/engine.js'
 pg.types.setTypeParser(20, Number)
 const requestedPoolMax=Number(process.env.DB_POOL_MAX||12)
 export const pool = new pg.Pool({connectionString:process.env.DATABASE_URL || 'postgres://krikbuzz@127.0.0.1:55433/krikbuzz',
-  max:Number.isSafeInteger(requestedPoolMax)&&requestedPoolMax>0?Math.min(requestedPoolMax,50):12,connectionTimeoutMillis:5000})
+  application_name:'krikbuzz-app',max:Number.isSafeInteger(requestedPoolMax)&&requestedPoolMax>0?Math.min(requestedPoolMax,50):12,connectionTimeoutMillis:5000})
+// pg removes an errored idle connection. Keep the process alive so the pool can reconnect.
+pool.on('error', (error: Error & {code?:string}) => console.error('Idle database connection lost', error.code || 'connection error'))
 export async function transaction<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
   const c = await pool.connect()
+  let broken: Error | undefined
+  const onError = (error: Error) => { broken=error }
+  c.on('error',onError)
   try { await c.query('BEGIN'); const result = await fn(c); await c.query('COMMIT'); return result }
-  catch (e) { await c.query('ROLLBACK'); throw e } finally { c.release() }
+  catch (e) {
+    if (!broken) try { await c.query('ROLLBACK') } catch (error) { broken=error as Error }
+    throw e
+  } finally { c.removeListener('error',onError); c.release(broken) }
 }
 export async function migrate() {
   await transaction(async c => {

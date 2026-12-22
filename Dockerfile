@@ -13,4 +13,4 @@ COPY --from=build /app/dist ./dist
 COPY db/migrations ./db/migrations
 USER node
 EXPOSE 3000
-CMD ["node","dist/server/apps/server/main.js"]
+CMD ["node","dist/server/apps/server/production.js"]
