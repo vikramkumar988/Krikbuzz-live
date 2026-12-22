@@ -1,5 +1,11 @@
 # Project status
 
+## Deployment preparation
+
+The Render Blueprint and private Redis 8 alternative are prepared locally. The [deployment runbook](docs/DEPLOYMENT.md) covers costs, credentials, release and recovery. Source commit `e2a1a0a` passed the local build, 21 unit tests, oracle, contract and recovery suite. The 50 × 100 probe received 5,000 deliveries with 122 ms P95, 355 ms maximum and zero over one second. See the [evidence ledger](evidence/results.md#deployment-preparation).
+
+Hosted deployment, Docker image builds, real provider calls, public HTTPS/WSS and real device push remain unverified. No services were purchased or published. Deployment requires explicit authorization.
+
 ## Evaluation
 
 Production source and test commit `9f5e35e` passed the complete local evaluation. The independent evaluation is in [evidence/EVALUATION.md](evidence/EVALUATION.md). The executable run ledger is in [evidence/results.md](evidence/results.md).

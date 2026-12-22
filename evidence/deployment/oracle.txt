@@ -1,0 +1,1 @@
+PASS reducer export matches all prefixes and 18 bucket outcomes

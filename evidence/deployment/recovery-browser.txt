@@ -1,0 +1,1 @@
+PASS browser interrupted replay, offline reload and original recap cursor retained

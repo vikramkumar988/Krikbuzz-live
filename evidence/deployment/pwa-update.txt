@@ -1,0 +1,1 @@
+PASS service-worker version update, old cache removal, offline reload and reconnect

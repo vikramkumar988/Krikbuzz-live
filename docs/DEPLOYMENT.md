@@ -66,7 +66,7 @@ Use a staging environment and explicit operational approval for disruptive tests
 
 ## Recovery and operations
 
-- Render restarts unhealthy web instances. WebSocket connections can close during deploys and restarts. Clients reconnect with a sequence cursor and replay durable balls. See [Render health checks](https://render.com/docs/health-checks) and [WebSockets](https://render.com/docs/websocket).
+- Render restarts unhealthy web instances. WebSocket connections can close during deploys and restarts. Clients reconnect with a sequence cursor and replay durable balls. Simulation resumes from the last committed state after downtime. It does not manufacture deliveries for the period when all instances were down. See [Render health checks](https://render.com/docs/health-checks) and [WebSockets](https://render.com/docs/websocket).
 - Redis Pub/Sub is a wake-up signal. PostgreSQL is authoritative for balls, users, predictions, chat and jobs. Redis reconnection and polling recover missed signals. The paid Key Value plan uses journal and snapshot persistence.
 - Keep backups and perform a restore drill. Paid Render Postgres supports [backups and recovery](https://render.com/docs/postgresql-backups). Retain a separate encrypted export according to your retention policy. After restoring, verify the latest sequence, users and settled predictions before switching traffic.
 - Database history, jobs and notifications grow continuously. Track disk usage and increase the disk before it fills. A 5 GB allocation is a starting point, not a retention guarantee. Preserve ball history for replay. Plan archival and retention for old jobs and notifications before long-running operation.

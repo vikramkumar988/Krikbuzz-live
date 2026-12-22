@@ -1,0 +1,1 @@
+PASS browser desktop/mobile, signup, prediction, scorecard, AI unavailable state, offline reload and recovery

@@ -1,5 +1,23 @@
 # Independent evidence ledger
 
+## Deployment preparation
+
+Source commit `e2a1a0ab24ac92dc0986ba8b0698c04fba36bf2f`. Results are local. PostgreSQL 18 and an archived Redis 3.2 loopback build were used with two app instances. The AI provider and browser push and speech events were fixtures. The runner and server shared a host, and clock offset was not independently measured.
+
+| Check | Actual result | Evidence |
+| --- | --- | --- |
+| Build and unit tests | Build passed, 21 tests passed | [build](deployment/build.txt), [unit](deployment/unit.txt) |
+| Independent oracle | Reducer prefixes and 18 bucket outcomes passed | [oracle](deployment/oracle.txt) |
+| HTTP, roles and scoring | Contract, public checks, isolated domain and provider-fixture checks passed | [contract](deployment/contract.txt), [domain](deployment/domain-proof.txt), [public](deployment/public.txt), [AI](deployment/fixture-ai.txt) |
+| Shared AI limit | 24 concurrent reservations admitted exactly 7 | [budget](deployment/ai-budget.txt) |
+| Database recovery | 9 disposable connections terminated, both instances and simulation recovered | [recovery](deployment/db-recovery.txt) |
+| Redis interruption | Two instances, publication and durable read repair passed | [Redis](deployment/redis.json) |
+| 50 clients × 30 balls | 1,500 receipts, P95 56 ms, max 250 ms, zero over 1 s | [probe](deployment/live-50x30.txt) |
+| 50 clients × 100 balls | 5,000 receipts, P95 122 ms, max 355 ms, zero over 1 s | [probe](deployment/live-50x100.txt) |
+| Browser | Mobile, offline replay, worker updates, delivery faults and synthetic push and speech passed | [browser](deployment/browser.txt), [responsive](deployment/responsive.txt), [recovery](deployment/recovery-browser.txt), [faults](deployment/delivery-fault-browser.txt), [PWA](deployment/pwa-update.txt), [push](deployment/push-fixture.txt), [voice](deployment/voice-fixture.txt) |
+
+The [suite manifest](deployment/runs.json) records commands and exit codes. Docker and the Render CLI were unavailable locally. Hosted image builds, public HTTPS/WSS, managed Valkey or Redis 8, real AI and device push remain unverified. No external deployment or spending occurred.
+
 Source commit `9f5e35ea9eda35914072deb4d59afe5d6f4124ae`. All results below are local. The AI endpoint is a fixture. Redis 3.2 is an archived Windows development build bound to loopback. The browser uses headless Edge. The runner and server share a host. Independent clock offset was not measured.
 
 | Rubric | Scenario | Expected | Observed | Environment | Commit | Command | Artifact | Status |
