@@ -58,7 +58,34 @@ try {
   await writeBall(true,d(6))
   assert.match((await ask('demo','How many runs are required to win?')).answer,/5 runs were needed from 29 legal balls/)
   assert.match((await ask('demo','Who will win?')).answer,/recorded match data/)
+  const regionalCases=[
+    ['Abhi kitne run chahiye?',/29 balls mein 5 run/],
+    ['जीतने के लिए कितने रन चाहिए?',/29 गेंदों पर 5 रन/],
+    ['सबसे ज्यादा छक्के किसने मारे?',/Ayan Bose.*1/],
+    ['Sabse zyada six kisne maare?',/Ayan Bose.*1/],
+    ['Current partnership',/added 6 runs in 1 legal/],
+    ['How did both teams perform after three overs?',/Both teams must/],
+    ['Who scored the most runs through boundaries?',/Ayan Bose led with 6/]
+  ]
+  for(const [question,expected] of regionalCases){
+    const result=await ask('demo',question)
+    assert.match(result.answer,expected,question)
+    assert.equal(result.source,'deterministic')
+  }
+  for(const [question,expected] of [['Pichle over mein kya hua?',/Over 5 mein 0/],['पिछले ओवर में क्या हुआ?',/ओवर 5 में 0/],
+    ['Which over changed the match the most?',/over 1 with 10/],['Which bowler conceded the fewest runs per over?',/at 0.00/]]){
+    const r=await ask('demo',question,{asOfSeq:30})
+    assert.match(r.answer,expected)
+    assert.ok(r.seqs.every(n=>n<=30))
+  }
+  await writeBall(true,{...d(6),noBall:true})
+  const extras=await ask('demo','How many extras?',{fromSeq:31,toSeq:32,asOfSeq:32})
+  assert.match(extras.answer,/1 extra was/)
+  assert.deepEqual(extras.seqs,[32])
+  assert.match((await ask('demo','Abhi kitne run chahiye?',{asOfSeq:32})).answer,/Innings khatam/)
+  assert.match((await ask('demo','How many runs came from boundaries?',{fromSeq:31,toSeq:32,asOfSeq:32})).answer,/12 runs/)
   assert.equal(calls.length,0)
+  console.log('PASS English, Hindi and Hinglish analysis, scope cutoff, winning no-ball and extras')
   process.env.AI_ENABLED='1'
   const parallel=await Promise.all(Array.from({length:8},()=>ask('demo','What is the current score?')))
   assert.equal(parallel.filter(x=>x.source==='model').length,2)
