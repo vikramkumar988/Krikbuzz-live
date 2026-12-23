@@ -1,3 +1,4 @@
 ops/azure/krikbuzz-health text eol=lf
 ops/azure/*.service text eol=lf
 ops/azure/*.timer text eol=lf
+ops/azure/*.sh text eol=lf

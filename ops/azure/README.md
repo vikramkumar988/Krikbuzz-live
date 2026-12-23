@@ -2,6 +2,22 @@
 
 The template in `student-vm.json` creates one Central India B2s Linux VM, a 32 GiB Standard SSD OS disk, a Standard static IPv4 address, a virtual network and an NSG. It has no Marketplace purchase plan, paid monitoring, managed database or extra compute. PostgreSQL, Redis, two web replicas, simulator, worker, frontend and Caddy run on the VM using `compose.zero.yaml`. Two replicas share one VM and cannot survive its failure.
 
+## Authorized Cloud Shell deployment
+
+When local Azure access is unavailable, run `node tools/azure-bundle.mjs` from the repository root. It creates `.local/krikbuzz-azure-upload.tar.gz` and a dedicated SSH key under `.local/krikbuzz-azure-ssh`. The key has no passphrase, stays on this computer and must be kept private. The archive contains only the public key and an allowlisted source snapshot. Rebuild the bundle after changing the release commit.
+
+Upload the archive using Azure Cloud Shell's **Manage files → Upload**. In Bash run
+
+```bash
+mkdir -p ~/krikbuzz-deploy
+tar -xzf ~/krikbuzz-azure-upload.tar.gz -C ~/krikbuzz-deploy
+bash ~/krikbuzz-deploy/cloud-deploy.sh
+```
+
+Enter your computer's public IPv4 when prompted. Review the what-if and type `DEPLOY` to create the planned resources. The script selects the enabled Azure for Students subscription, checks the image purchase plan and stops if the resource group exists. It transfers the source using Azure Run Command and builds on the VM. It prints the public hostname and SSH host fingerprint when HTTPS health succeeds. A failed or interrupted run can leave chargeable resources. Inspect the resource group before retrying and follow the end-of-window cleanup guidance below.
+
+On the original computer, run `node tools/azure-enable-ai.mjs HOST SHA256:FINGERPRINT` using the hostname and complete fingerprint printed by Cloud Shell. The helper compares the SSH fingerprint before sending the Groq key from the ignored `.env` over SSH, then runs public contract, 50-client and browser checks. It requires the local free-plan confirmation flag. Do not paste the key into Cloud Shell or chat. Browser checks require installed Playwright browsers. Any failures are recorded under `evidence/private/`.
+
 ## Cost and safeguards
 
 The user's Cloud Shell output reports `AzureForStudents_2018-01-01` and `SpendingLimit: On`. Keep it on. Never upgrade, add a payment method or accept paid Marketplace terms. The template uses the standard Canonical Ubuntu image without a purchase plan. Check Azure's validation and any purchase prompts before proceeding. Stop if paid terms appear.
