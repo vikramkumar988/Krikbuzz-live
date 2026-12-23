@@ -20,6 +20,12 @@ For initial sizing, allow roughly 0.5–1 GiB for PostgreSQL, 0.1–0.3 GiB for 
 
 At 36,000 deliveries/day, 42 days produces about 1.51 million balls and corresponding jobs and notifications. PostgreSQL indexes, WAL and backups also consume disk. Start the cost estimate with a modest 32 GiB managed disk, then monitor actual growth. Do not provision it until the disk price and available credits have been checked.
 
+### December 23 planning check
+
+The [independent B2s price listing](https://azurehub.org/tools/vm-pricing/Standard_B2s/) showed USD 0.0448/hour for Central India Linux on December 21. This gives USD 43.01 for 960 hours (40 days), or USD 45.16 for 1,008 hours (42 days). These are compute-only estimates. The Azure retail API could not be reached from this workspace, so the rate remains unverified against the live calculator. The subscription screenshot shows Active and Owner. It does not establish the remaining credit or spending protection.
+
+Before provisioning, enter Central India, Linux, Standard_B2s, pay-as-you-go, 730 hours/month in the [Azure Pricing Calculator](https://azure.microsoft.com/en-us/pricing/calculator/). Add the OS disk, Standard public IPv4 and expected outbound transfer. Multiply the monthly estimate by 960/730 for a 40-day planning window, then allow for taxes, disk transactions, backups and traffic. Check the remaining credit in Education or the [Sponsorships balance portal](https://www.microsoftazuresponsorships.com/), and confirm the spending limit remains in place. Avoid paid add-ons. If the full estimate plus a reserve cannot be covered by verified credits, do not create resources. No Azure resources have been created by this check.
+
 ## Accounts and preparation
 
 1. Verify Azure for Students using your eligible academic account and check that the subscription requires no card. Do not provision yet.
