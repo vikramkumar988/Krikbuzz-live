@@ -56,19 +56,29 @@ export class Hub {
       ])
     } catch { return false } finally { clearTimeout(timer) }
   }
-  async notify() { if (this.pub) await this.pub.publish('krikbuzz:changes','changed').catch(()=>{}); void this.poll() }
-  broadcastBall(b: any) {
-    for (const p of this.peers) offerPeer(p,b)
+  async notify(ball?:{seq:number}) {
+    // writeBall resolves only after commit. The writer's own sockets need not
+    // wait for Redis or a second database round trip. Gaps still go through SQL.
+    if(ball)this.acceptCommitted(ball)
+    void this.poll()
+    if(this.pub)await this.pub.publish('krikbuzz:changes','changed').catch(()=>{})
+  }
+  acceptCommitted(ball:{seq:number}) {
+    if(ball.seq!==this.last+1)return false
+    this.last=ball.seq
+    for(const peer of this.peers)offerPeer(peer,ball)
+    return true
   }
   async poll() {
     if (this.busy) return
     this.busy=true
     try {
-      const high = (await getMatch('demo'))!.latest_seq
-      while (this.last<high) {
-        const rows = await readBalls('demo',this.last,high)
-        if (!rows.length) throw Error('Missing durable ball')
-        for (const b of rows) { this.last=b.seq; this.broadcastBall(b) }
+      // An indexed read after the cursor avoids fetching the entire materialized
+      // score on every poll. A commit racing this read can already be delivered.
+      const rows=await readBalls('demo',this.last,Number.MAX_SAFE_INTEGER,500)
+      for(const ball of rows){
+        if(ball.seq<=this.last)continue
+        if(!this.acceptCommitted(ball))throw Error('Missing durable ball')
       }
       const r = await pool.query("SELECT id,payload FROM notifications WHERE match_id='demo' AND id>$1 ORDER BY id LIMIT 500",[this.notice])
       for (const row of r.rows) {

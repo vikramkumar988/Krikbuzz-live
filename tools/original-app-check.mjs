@@ -43,7 +43,7 @@ try {
     await fit()
     if(width===1440){
       await click('Audio commentary')
-      await page.waitForTimeout(3900)
+      await page.waitForTimeout(8700)
       console.log('Native speech',await page.evaluate(()=>window.speechLog),await page.locator('.audio-control').innerText())
       if(await page.locator('.audio-control button').getAttribute('aria-pressed')==='true')await click('Audio commentary')
     }

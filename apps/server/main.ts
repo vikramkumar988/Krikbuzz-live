@@ -175,7 +175,7 @@ app.post('/api/matches/:id/ask',async (req,reply)=>{
 app.post('/api/matches/:id/simulate',async req=>{
   await requireUser(req,true); const id=await matchId(req.params)
   if (id!=='demo') throw new HttpError(404,'Match not found')
-  const ball=await writeBall(true); await hub.notify(); return {ball}
+  const ball=await writeBall(true); await hub.notify(ball??undefined); return {ball}
 })
 app.get('/api/admin/diagnostics',async req=>{
   await requireUser(req,true)
@@ -220,7 +220,7 @@ let ticking=false
 const tick=setInterval(async()=>{
   if (ticking || process.env.TICK_ENABLED==='0') return
   ticking=true
-  try { if (await writeBall()) await hub.notify() } catch(e) { console.error('Tick failed',(e as Error).message) } finally { ticking=false }
+  try { const ball=await writeBall(); if(ball)await hub.notify(ball) } catch(e) { console.error('Tick failed',(e as Error).message) } finally { ticking=false }
 },100)
 const concurrency=Math.max(1,Math.min(8,Number(process.env.AI_WORKER_CONCURRENCY)||6))
 const workers=Array.from({length:concurrency},()=>{

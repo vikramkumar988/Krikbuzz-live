@@ -87,29 +87,46 @@ export function Replay({ball,state,step,paused,resume}:{ball:Ball;state:PublicSt
 
 function spokenLine(b:Ball) {
   const outcome=b.wicket?'wicket':b.extras.wide?'wide':b.extras.noBall?'no ball, '+b.batRuns+' off the bat':
-    b.batRuns===0?'dot ball':b.batRuns===4?'four':b.batRuns===6?'six':b.batRuns+' runs'
+    b.batRuns===0?'dot ball':b.batRuns===4?'four':b.batRuns===6?'six':b.batRuns+(b.batRuns===1?' run':' runs')
   return b.striker+', '+outcome
 }
 export function Listen({ball,live,muted}:{ball?:Ball;live:boolean;muted:boolean}) {
   const [enabled,setEnabled]=useState(false),[error,setError]=useState('')
   const last=useRef(ball?.seq),active=useRef<SpeechSynthesisUtterance|null>(null)
+  const pending=useRef<Ball|null>(null),deadline=useRef<number|undefined>(undefined)
   const cancel=()=>{
+    clearTimeout(deadline.current)
+    pending.current=null
     if(active.current){active.current=null;window.speechSynthesis.cancel()}
   }
   function speak(b:Ball){
+    // Preserve the current sentence and keep only the freshest waiting ball.
+    if(active.current){pending.current=b;return}
     try{
       const synth=window.speechSynthesis
       if(!synth||!window.SpeechSynthesisUtterance)throw Error()
       const voices=synth.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang))
-      const voice=voices.find(v=>v.lang==='en-IN')||voices[0]
+      const voice=voices.find(v=>v.default)||voices.find(v=>v.lang==='en-IN')||voices[0]
       if(!voice)throw Error()
-      cancel()
       const phrase=new SpeechSynthesisUtterance(spokenLine(b))
       phrase.lang=voice.lang;phrase.voice=voice;phrase.rate=1.1
-      phrase.onend=()=>{if(active.current===phrase)active.current=null}
-      phrase.onerror=()=>{if(active.current===phrase){active.current=null;setEnabled(false);setError('Audio unavailable. Follow the text feed instead.')}}
-      active.current=phrase;synth.speak(phrase)
-    }catch{setEnabled(false);setError('No local English voice available. Try a browser with an installed voice.')}
+      phrase.onend=()=>{
+        if(active.current!==phrase)return
+        clearTimeout(deadline.current)
+        active.current=null
+        const next=pending.current
+        pending.current=null
+        if(next)speak(next)
+      }
+      const unavailable=()=>{
+        if(active.current!==phrase)return
+        cancel();setEnabled(false);setError('Audio unavailable. Check your device voice and try again.')
+      }
+      phrase.onerror=unavailable
+      active.current=phrase
+      deadline.current=window.setTimeout(unavailable,8000)
+      synth.speak(phrase)
+    }catch{cancel();setEnabled(false);setError('No local English voice available. Try a browser with an installed voice.')}
   }
   useEffect(()=>{window.speechSynthesis?.getVoices();return cancel},[])
   useEffect(()=>{

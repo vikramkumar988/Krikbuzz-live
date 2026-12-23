@@ -141,6 +141,7 @@ try {
   }
   if(long)await long
   else await runLong()
+  if(process.env.EVAL_BROWSER!=='0')await run('insights',['tools/insights-check.mjs'],{EVAL_SCREENSHOT_DIR:out})
   }
 } finally {
   for(const child of children.reverse())await stop(child)

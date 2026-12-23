@@ -4,9 +4,10 @@ import { advance, generate, nextPrediction, points, type Delivery, type Match } 
 export const tickMs = Number(process.env.TICK_MS || 2400)
 export async function writeBall(force = false, supplied?: Delivery) {
   return transaction(async c => {
-    const r = await c.query("SELECT *, next_due_at<=clock_timestamp() AS due FROM matches WHERE id='demo' FOR UPDATE")
-    const row = r.rows[0]
-    if (!force && !row.due) return null
+    // PostgreSQL rechecks the due predicate after any competing writer commits.
+    const r=await c.query("SELECT state,latest_seq FROM matches WHERE id='demo' AND ($1::boolean OR next_due_at<=clock_timestamp()) FOR UPDATE",[force])
+    const row=r.rows[0]
+    if(!row)return null
     const m = row.state as Match, seq = row.latest_seq + 1
     const out = advance(m, supplied ?? generate(m,seq))
     const time = Number((await c.query("SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS ms")).rows[0].ms)

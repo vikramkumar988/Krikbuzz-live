@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { completeReplay, offerPeer, type Peer } from '../apps/server/hub.js'
+import { Hub, completeReplay, offerPeer, type Peer } from '../apps/server/hub.js'
 function barrier() {
   let release!:()=>void, reached!:()=>void
   const wait=new Promise<void>(r=>release=r), entered=new Promise<void>(r=>reached=r)
@@ -45,4 +45,18 @@ test('future cursor and missing durable rows fail closed',async()=>{
   const p={socket:{} as Peer['socket'],cursor:9,buffering:true,pending:new Map()}
   await assert.rejects(()=>completeReplay(p,async()=>8,async()=>[]))
   await assert.rejects(()=>completeReplay(p,async()=>10,async()=>[]))
+})
+test('committed local deliveries never jump a gap or duplicate a racing poll',()=>{
+  const hub=new Hub()
+  hub.last=41
+  const waiting:Peer={socket:{} as Peer['socket'],cursor:41,buffering:true,pending:new Map()}
+  hub.peers.add(waiting)
+  assert.equal(hub.acceptCommitted({seq:43}),false)
+  assert.equal(hub.last,41)
+  assert.equal(hub.acceptCommitted({seq:42}),true)
+  assert.equal(hub.acceptCommitted({seq:42}),false)
+  assert.equal(hub.acceptCommitted({seq:43}),true)
+  assert.equal(hub.acceptCommitted({seq:41}),false)
+  assert.deepEqual([...waiting.pending.keys()],[42,43])
+  assert.equal(hub.last,43)
 })

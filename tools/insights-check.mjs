@@ -39,7 +39,7 @@ async function verify(width){
     window.calls=[]
     Object.defineProperty(window,'speechSynthesis',{value:{
       getVoices:()=>[{lang:'en-IN',localService:true}],cancel:()=>window.calls.push('cancel'),
-      speak:u=>window.calls.push(u.text)
+      speak:u=>{window.utterance=u;window.calls.push(u.text)}
     }})
     Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class {constructor(text){this.text=text}}})
   })
@@ -70,7 +70,8 @@ async function verify(width){
   const nav=name=>page.locator('.fan-tabs').getByRole('button',{name,exact:true}).click()
   const shot=async(name,selector)=>{
     const el=page.locator(selector)
-    await el.scrollIntoViewIfNeeded()
+    await el.evaluate(e=>e.scrollIntoView({block:'center'}))
+    await page.waitForTimeout(200)
     await el.screenshot({path:join(out,width+'-'+name+'.png'),animations:'disabled'})
   }
   const fit=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width)
@@ -82,6 +83,9 @@ async function verify(width){
     await page.waitForFunction(()=>window.calls.length>0)
     const n=balls.length
     play(4)
+    await page.locator('.flash-story[data-seq="'+(n+1)+'"]').waitFor()
+    assert.equal(await page.evaluate(()=>window.calls.length),1,'A new ball must not interrupt the current sentence')
+    await page.evaluate(()=>window.utterance.onend())
     await page.waitForFunction(()=>window.calls.at(-1).includes('four'))
     socket.send(JSON.stringify(balls.at(-1)))
     socket.send(JSON.stringify({type:'commentary',seq:n+1,text:'Verified fixture',source:'model-cache'}))
