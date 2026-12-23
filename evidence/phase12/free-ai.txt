@@ -1,0 +1,2 @@
+PASS English, Hindi and Hinglish analysis, scope cutoff, winning no-ball and extras
+PASS 9 grounded questions, chase, unsupported, atomic quotas, 429/invalid, shared commentary cache [{"lane":"ask","requests":2,"reservedTokens":1982,"inputTokens":200,"outputTokens":40,"failures":0,"lastStatus":"ok"},{"lane":"commentary","requests":1,"reservedTokens":616,"inputTokens":100,"outputTokens":20,"failures":0,"lastStatus":"ok"},{"lane":"moderation","requests":2,"reservedTokens":1202,"inputTokens":100,"outputTokens":20,"failures":2,"lastStatus":"invalid_response"}]

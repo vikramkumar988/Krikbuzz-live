@@ -2,14 +2,22 @@
 
 ## A 90-second demonstration
 
-1. Open the local app in two browser profiles. On the laptop, choose **Big screen**. Point out the simulated T5 score, current players and over chips. Press Escape and open **Highlights**. Select a wicket or boundary and compare the score before and after. The live total keeps advancing. Choose **Return to live**.
+1. Open the original app in two browser profiles. On the laptop, choose **Insights** and select a delivery on the chart. Play the over at 2×, pause and point out the live score still moving above it. Choose **Return to live**.
 2. Sign in on one profile and submit the open prediction. Explain that the server locks the target on the first delivery, including a wide.
 3. Disconnect the other browser using its network controls. Wait for several deliveries, then reconnect. Open the Back live recap and inspect a source ball.
-4. With an authorized model configured, ask for the top scorer and open the source deliveries. Ask who will win to demonstrate the unsupported response.
+4. In **Ask** choose Hinglish and select “Pichle over mein kya hua?”. Open **View evidence**. Point out that the database computes the result. With a configured provider, ask for the top scorer in English and show which answer path was used. Ask who will win to demonstrate the refusal.
 5. Show the leaderboard after a prediction settles. With moderation configured, send a civil chat message and show it appearing in the other browser.
 6. Show the local probe report and explain its client count, maximum delay and clock limitation. Show a verified bonus and state any remaining device or hosted checks.
 
 ## How the code works
+
+### What stays fixed during a replay?
+
+The live cursor continues to advance. The replay in `apps/web/src/fan-tools.tsx` captures a single over up to the cursor at entry. If an old delivery is missing, the client fetches its over and applies that cutoff. Selecting a ball limits the Ask request to that delivery. Prediction controls stay disabled while inspecting it.
+
+### Where do the stats come from?
+
+`packages/cricket/insights.ts` derives partnerships, bowling economy, over totals and player figures from recorded deliveries. The server uses those functions for Ask, and the browser uses them for **Insights**. The report covers both innings of the most recent completed match. Inspect the three supplied examples in the README or use the on-screen prompts.
 
 ### Can I trace the headline to a ball?
 

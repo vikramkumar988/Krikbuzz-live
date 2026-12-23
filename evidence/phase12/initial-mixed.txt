@@ -1,0 +1,17 @@
+{"clients":50,"balls":100,"deliveries":5000,"first":65,"last":164,"minMs":20,"p95Ms":855,"maxMs":2289,"worstSpreadMs":294,"maxBallGapMs":3086,"over1s":200}
+Replay checked 165 through 169
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: slow delivery
+    at file:///[workspace]/krikbuzz/checks/live.mjs:86:2 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.12.0

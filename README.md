@@ -4,6 +4,14 @@ A simulated five-over cricket match centre with a durable live feed, reconnect r
 
 ## Watching the match
 
+Open **Insights** for the cumulative run chart, current stand, scoring rates and individual player figures. Touch a point or select an innings and use the arrow keys on the slider. **Replay** opens the selected delivery and its over. Use the step buttons, speed selector or delivery chips, then choose **Return to live**. You can also enter a delivery number under **Jump to a recorded delivery**. **Last report** covers the last completed simulated match.
+
+**Listen** reads the latest ball and then new live deliveries using an installed English browser voice. It stops on disconnection, when inspecting a previous delivery or when starting voice input. No paid speech service is needed.
+
+In **Ask**, choose English, हिन्दी or Hinglish for suggested questions. Try “Compare both teams after 3 overs”, “पिछले ओवर में क्या हुआ?” or “Abhi kitne run chahiye?”. The regional phrases use a bounded vocabulary. Open **View evidence** to inspect the deliveries. The original English model path still needs provider configuration. New analytics and supported regional phrases work from stored scores with no additional model requests.
+
+In **Predict**, your rank is for the current match. The statistics below it cover settled predictions across matches. Pending and void picks do not affect exact accuracy or streaks. **Chat** offers quick cheers that fill an editable draft. The server still moderates the submitted message.
+
 Use the sun or moon in the header to change theme. The first visit follows your device. Your choice stays in this browser, including offline. Above 680 px, **Big screen** puts the scoreboard and headline front and centre. Press Escape to return.
 
 Open the headline for the score before and after that delivery. **Highlights** covers the last 60 deliveries, including the previous match if a new one has just started. Filter by wickets or boundaries and open any row to inspect the source. An innings recap appears once the worker finishes it. The live score keeps moving while you inspect an earlier delivery.
@@ -68,6 +76,7 @@ Use the current `nextPrediction` from match metadata for a prediction. The examp
 npm test
 npm run build
 node tools/check-oracle.mjs
+node tools/insights-check.mjs
 node tools/presentation-check.mjs http://localhost:3000
 node krikbuzz/checks/public.mjs http://localhost:3000
 node krikbuzz/checks/live.mjs http://localhost:3000 5 5

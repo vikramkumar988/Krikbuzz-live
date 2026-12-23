@@ -1,5 +1,15 @@
 # Decisions
 
+## Match analysis and replay
+
+Use the recorded batting runs and extras separately. The comparison chart uses legal deliveries on its horizontal axis. Wides and no-balls can increase the score at the same position. For a comparison after a specific over use the exact delivery completing that over. Show an unavailable comparison until both teams reach it. Define the most productive completed over by its runs, with ties, and make no claim about win probability.
+
+Player stats use the simulator's legal ball convention. Economy includes extras and requires at least one legal delivery. The displayed partnership includes extras and identifies a stand that just ended. The final report is computed from both innings of the last result, independently of the asynchronous three-highlight AI summary. An incomplete history cannot be rendered as a complete report.
+
+Keep playback and statistical calculations separate from the live cursor. Pin replay to its entry cutoff and use only ball records for it. Offer opt-in on-device English speech. Speak at most once for a new live sequence and suppress backlog and commentary patches. The Hindi and Hinglish presets have explicit phrase matching and local response templates. They do not require additional provider capacity. Retain the provider budget and fail closed on unchecked open-ended chat. Display the provenance of cached commentary separately from recorded match data.
+
+Rankings cover the current simulated match. Personal accuracy, points and exact-pick streaks span settled picks across matches. Adjacent picks earn three points and end an exact streak. Exclude void and pending picks from both calculations. Earned labels have no scoring effect.
+
 ## Match display
 
 The initial palette follows the device and an explicit choice is saved locally. Keep the score panel navy in both palettes for consistent player and event colours. The desktop and tablet presentation view changes layout only. Fans can return to the interaction panel with Escape. All artwork is local, including the offline stadium.

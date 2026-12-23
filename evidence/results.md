@@ -1,6 +1,12 @@
 # Zero-cost evaluation
 
-## Match display and highlights
+## Phases 1 and 2
+
+The [verification record](phase12/README.md) separates the original app from the disposable local tests. It includes the initial timing failures, retests, [interactive chart](phase12/1440-momentum.png) and [mobile report](phase12/390-report.png). Production hosting and external provider calls were outside this run.
+
+The revised original app passed [50 clients over 100 balls](phase12/original-live-50x100.txt) and [50 clients over 30 balls with Edge active](phase12/viewer-live-50x30.txt). Maximum delays were 60 and 161 ms respectively. [The mixed suite](phase12/runs.json) passed 22 of 23 checks. Its [long delivery check](phase12/live-50x100.txt) measured 750 late receipts and a maximum simulation gap of 5,257 ms. The cause remains unresolved.
+
+## Earlier match display and highlights
 
 The [presentation record](presentation/README.md) covers the local redesign at `377a1cd`. The production build, 31 automated tests, scoring oracle and browser checks passed. The new tests include keyboard theme switching, offline reload, filters, a no-ball six and a wicket that stays selected as play advances.
 

@@ -1,6 +1,14 @@
 # Project status
 
-## Match presentation
+## Phases 1 and 2 on the original app
+
+The original local app at [localhost:58080](http://localhost:58080/) now has prediction history and form, multilingual question presets, source labels, quick cheers and local voice commentary. **Insights** adds a selectable scoring chart, partnership and player figures, over replay and a report for the last match. See the [walkthrough](WALKTHROUGH.md) and [verification record](evidence/phase12/README.md).
+
+Both running app containers received the same compiled files and restarted in turn. Their live score kept advancing. The source changes are saved locally. Rebuild from the current source if recreating the containers. Azure deployment remains paused.
+
+The build, all 38 automated tests and the scoring oracle passed. On the original app, 50 clients received 100 balls each with a maximum delay of 60 ms. In a separate 30-ball test with Edge using the app, the maximum was 161 ms. The heavier local suite passed 22 of 23 checks. In its 100-ball test, 750 of 5,000 receipts exceeded one second. This remains a risk for judging and needs testing on the intended host.
+
+## Earlier match presentation checks
 
 The local match centre now has light and dark themes, a scoreboard for large screens and a timeline of the last 60 deliveries with links to individual events. The production build, all 31 automated tests and the local browser checks passed. See [screenshots and test conditions](evidence/presentation/README.md) and the [demo walkthrough](WALKTHROUGH.md).
 
