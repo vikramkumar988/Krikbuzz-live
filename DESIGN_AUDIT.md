@@ -1,5 +1,11 @@
 # Product design audit
 
+## Current match presentation
+
+See the [current previews and verification record](evidence/presentation/README.md) for the light and dark themes, stadium, new over display, large-screen view and highlights. The earlier captures below document the previous interface.
+
+## Earlier Compose audit
+
 The audit used the local Compose application in Microsoft Edge through Playwright. Captures cover 390 × 844, 768 × 1024 and 1440 × 1000. Additional interaction checks cover 320 and 1024 pixels. The original organizer specification and independent checks remain unchanged.
 
 ## Design changes
@@ -12,7 +18,7 @@ The audit used the local Compose application in Microsoft Edge through Playwrigh
 
 ## Visual evidence
 
-The [capture directory](evidence/design/) contains real screenshots of the final build at all three sizes. Each filename starts with `mobile`, `tablet` or `desktop` and ends with the screen name. The screens include live, authentication, prediction, selected prediction, leaderboard, chat and its result, Ask and its result, scorecard, historical delivery, recovery, admin, loading and error. The [baseline directory](evidence/design/before/) contains the original live screens for comparison. Match scores and timing vary between captures because the simulator runs continuously.
+The [capture directory](evidence/design/) contains screenshots of the previous build at all three sizes. Each filename starts with `mobile`, `tablet` or `desktop` and ends with the screen name. The screens include live, authentication, prediction, selected prediction, leaderboard, chat and its result, Ask and its result, scorecard, historical delivery, recovery, admin, loading and error. The [baseline directory](evidence/design/before/) contains the original live screens for comparison. Match scores and timing vary between captures because the simulator runs continuously.
 
 Representative views include the [desktop live screen](evidence/design/desktop-live.png), [mobile scorecard](evidence/design/mobile-scorecard.png), [tablet recovery](evidence/design/tablet-recovery.png) and [mobile Ask error](evidence/design/mobile-ask-result.png).
 

@@ -1,5 +1,11 @@
 # Decisions
 
+## Match display
+
+The initial palette follows the device and an explicit choice is saved locally. Keep the score panel navy in both palettes for consistent player and event colours. The desktop and tablet presentation view changes layout only. Fans can return to the interaction panel with Escape. All artwork is local, including the offline stadium.
+
+Derive headlines in the client from the same latest 60 deliveries as a fresh snapshot. One headline per delivery keeps the timeline in sequence. Results and innings breaks take priority, then wickets, sixes, fours and crossings of a 50-run team milestone. The underlying event still controls filters. A result from a prior match is labelled separately. The asynchronous innings summary stays distinct from this immediate update and links to the recorded sources.
+
 ## Azure student deployment
 
 Use a single B2s VM and a 32 GiB Standard SSD to share the student's credit across the complete Compose stack. Keep one public IP and restrict SSH to the owner's address. The cost model reserves 20% of the assumed $100 credit after a separate contingency. A single VM is a failure point and 4 GiB performance on Azure remains unmeasured. Use private image transfer to avoid building on the VM. No Azure resources were created during preparation.

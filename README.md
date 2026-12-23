@@ -2,6 +2,14 @@
 
 A simulated five-over cricket match centre with a durable live feed, reconnect recaps, predictions, moderated chat and grounded AI questions. The public match runs continuously while the server is running.
 
+## Watching the match
+
+Use the sun or moon in the header to change theme. The first visit follows your device. Your choice stays in this browser, including offline. Above 680 px, **Big screen** puts the scoreboard and headline front and centre. Press Escape to return.
+
+Open the headline for the score before and after that delivery. **Highlights** covers the last 60 deliveries, including the previous match if a new one has just started. Filter by wickets or boundaries and open any row to inspect the source. An innings recap appears once the worker finishes it. The live score keeps moving while you inspect an earlier delivery.
+
+See the [light and dark previews](evidence/presentation/README.md) and [90-second demo](WALKTHROUGH.md).
+
 ## Start locally
 
 Docker Desktop with Compose is the simplest path.
@@ -60,6 +68,7 @@ Use the current `nextPrediction` from match metadata for a prediction. The examp
 npm test
 npm run build
 node tools/check-oracle.mjs
+node tools/presentation-check.mjs http://localhost:3000
 node krikbuzz/checks/public.mjs http://localhost:3000
 node krikbuzz/checks/live.mjs http://localhost:3000 5 5
 node tools/contract-check.mjs http://localhost:3000

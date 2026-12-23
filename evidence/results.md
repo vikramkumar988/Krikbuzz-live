@@ -1,5 +1,11 @@
 # Zero-cost evaluation
 
+## Match display and highlights
+
+The [presentation record](presentation/README.md) covers the local redesign at `377a1cd`. The production build, 31 automated tests, scoring oracle and browser checks passed. The new tests include keyboard theme switching, offline reload, filters, a no-ball six and a wicket that stays selected as play advances.
+
+During the redesign, [21 local checks](presentation/runs.json) passed on a working tree based on `4395bf7`. In the [longer WebSocket sample](presentation/live-50x100.txt), 50 local clients each received 100 deliveries with a maximum measured delay of 367 ms. This sample predates the final frontend refactor. Hosted performance and real device delivery are unverified.
+
 ## Live Groq follow-up
 
 Two live checks passed using synthetic match data and the configured free-plan guard. All three visible Ask suggestions, moderation, cached commentary and one innings summary used the model. Six requests reported 1,371 input and 364 output tokens. See [live-groq.json](zero-cost/live-groq.json). Account-wide billing and sustained usage were not independently verified.

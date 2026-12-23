@@ -2,7 +2,7 @@
 
 ## A 90-second demonstration
 
-1. Open the local app in two browser profiles. Point out the simulated T5 score, current players and over chips.
+1. Open the local app in two browser profiles. On the laptop, choose **Big screen**. Point out the simulated T5 score, current players and over chips. Press Escape and open **Highlights**. Select a wicket or boundary and compare the score before and after. The live total keeps advancing. Choose **Return to live**.
 2. Sign in on one profile and submit the open prediction. Explain that the server locks the target on the first delivery, including a wide.
 3. Disconnect the other browser using its network controls. Wait for several deliveries, then reconnect. Open the Back live recap and inspect a source ball.
 4. With an authorized model configured, ask for the top scorer and open the source deliveries. Ask who will win to demonstrate the unsupported response.
@@ -10,6 +10,10 @@
 6. Show the local probe report and explain its client count, maximum delay and clock limitation. Show a verified bonus and state any remaining device or hosted checks.
 
 ## How the code works
+
+### Can I trace the headline to a ball?
+
+Open `apps/web/src/highlights.ts`. The headline comes from the recorded delivery and the same match state as the score. The innings break takes precedence over a boundary on the last ball, and that delivery still appears in the boundary filter. No extra provider calls are made. In `apps/web/src/match-display.tsx`, the headline and timeline both open the original delivery. The separate innings summary identifies whether the model selected its facts. For a reliable demo, use the recent timeline instead of waiting for a wicket.
 
 ### How does replay avoid gaps?
 
