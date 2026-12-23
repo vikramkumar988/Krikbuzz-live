@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": { "value": "centralindia" },
+    "dnsLabel": { "value": "replace-with-unique-label" },
+    "sshSourceIp": { "value": "REPLACE_WITH_PUBLIC_IPV4" },
+    "sshPublicKey": { "value": "REPLACE_WITH_SSH_PUBLIC_KEY" }
+  }
+}

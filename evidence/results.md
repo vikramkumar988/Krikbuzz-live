@@ -86,3 +86,6 @@ Source commit `9f5e35ea9eda35914072deb4d59afe5d6f4124ae`. All results below are 
 | Push / Voice | Physical devices | Background push once and real microphone capture | Synthetic events only | External | — | — | — | unverified |
 
 The live samples establish only the measured window. They do not establish hosted latency or capacity at 100,000 fans. The complete run configuration and timestamps are in [runs.json](independent/runs.json). The long replay and streamed-history tests used `TEST_LONG_REPLAY=1`.
+## Azure deployment preflight
+
+See [azure-preflight.md](azure-preflight.md) for the local rehearsal, cost assumptions and unverified cloud checks.

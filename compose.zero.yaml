@@ -1,11 +1,19 @@
 name: krikbuzz-zero
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 x-backend: &backend
+  image: krikbuzz-backend:${APP_REVISION:-local}
+  logging: *logging
   build:
     context: .
     target: backend
   restart: unless-stopped
   environment: &environment
     NODE_ENV: production
+    APP_REVISION: ${APP_REVISION:-}
     DATABASE_URL: postgres://krikbuzz:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/krikbuzz
     REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
     DB_POOL_MAX: "4"
@@ -26,6 +34,7 @@ x-backend: &backend
 services:
   db:
     image: postgres:18-alpine
+    logging: *logging
     restart: unless-stopped
     environment:
       POSTGRES_USER: krikbuzz
@@ -40,6 +49,7 @@ services:
       retries: 30
   redis:
     image: redis:8-alpine
+    logging: *logging
     restart: unless-stopped
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
@@ -87,12 +97,15 @@ services:
       AI_ENABLED: "0"
       GROQ_API_KEY: ""
   frontend:
+    image: krikbuzz-frontend:${APP_REVISION:-local}
+    logging: *logging
     build:
       context: .
       target: frontend
     restart: unless-stopped
   proxy:
     image: caddy:2-alpine
+    logging: *logging
     restart: unless-stopped
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:?Set PUBLIC_HOST}

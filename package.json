@@ -10,7 +10,7 @@
     "dev": "tsx --env-file-if-exists=.env apps/server/main.ts",
     "build": "tsc -p tsconfig.web.json && vite build && tsc -p tsconfig.server.json",
     "start": "node --env-file-if-exists=.env dist/server/apps/server/main.js",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test tests/*.test.ts && node --test tests/azure-plan.test.mjs",
     "test:oracle": "npm run build && node tools/check-oracle.mjs",
     "ai:smoke": "tsx --env-file-if-exists=.env tools/ai-smoke.ts",
     "migrate": "tsx --env-file-if-exists=.env apps/server/migrate.ts",

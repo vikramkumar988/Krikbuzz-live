@@ -1,5 +1,7 @@
 # Requirements tracker
 
+Azure deployment preflight passed locally. Cloud validation and public tests remain pending. See [preflight evidence](evidence/azure-preflight.md).
+
 | Requirement | Implementation and evidence | Status |
 | --- | --- | --- |
 | M1 authentication and roles | API contract and isolation checks | Local pass |

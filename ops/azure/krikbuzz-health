@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${PUBLIC_HOST:?Set PUBLIC_HOST in the systemd environment file}"
+if [[ ! "$PUBLIC_HOST" =~ ^[a-z0-9][a-z0-9.-]*[a-z0-9]$ ]]; then
+  echo "Invalid public hostname" >&2
+  exit 1
+fi
+# Check local TLS, proxy, database, Redis and simulation without relying on NAT loopback.
+curl --fail --silent --show-error --max-time 10 \
+  --resolve "${PUBLIC_HOST}:443:127.0.0.1" \
+  "https://${PUBLIC_HOST}/api/health/dependencies" >/dev/null

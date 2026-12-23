@@ -1,0 +1,9 @@
+[Unit]
+Description=Krikbuzz local HTTPS and dependency health check
+After=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/krikbuzz/health.env
+ExecStart=/usr/local/bin/krikbuzz-health
+NoNewPrivileges=true

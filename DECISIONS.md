@@ -1,5 +1,9 @@
 # Decisions
 
+## Azure student deployment
+
+Use a single B2s VM and a 32 GiB Standard SSD to share the student's credit across the complete Compose stack. Keep one public IP and restrict SSH to the owner's address. The cost model reserves 20% of the assumed $100 credit after a separate contingency. A single VM is a failure point and 4 GiB performance on Azure remains unmeasured. Use private image transfer to avoid building on the VM. No Azure resources were created during preparation.
+
 ## Deployment preparation
 
 The personal budget is ₹0. Paid Render Blueprints were removed. The proposed deployment uses one eligible Azure for Students VM within verified credits and spending protections. Eligibility and regional cost remain unverified. Compose separates web replicas, simulator and workers.
