@@ -1,0 +1,116 @@
+/* Match analysis, replay and fan controls share the scoreboard palette. */
+.commentary-row,.audio-control button,.playback,.replay-head,.personal-head,.languages,.series,.graph-key,
+.analysis-head,.insights-heading,.jump>div,.report-event,.graph-event,.cheers,.badges,.replay-steps,.profile-balls {
+  display:flex; align-items:center; gap:8px;
+}
+.commentary-row { margin-top:7px; justify-content:space-between; flex-wrap:wrap }
+.latest-call { margin-top:0; flex:1 1 152px; overflow-wrap:anywhere }
+.latest-call svg { flex:none }
+.audio-control button { min-height:44px; padding:0 12px; border-radius:24px; background:#233c58; color:white; font-size:13px; font-weight:650 }
+.audio-control button[aria-pressed=true] { background:var(--lime); color:#112339 }
+.audio-control small { display:block; max-width:220px; margin-top:4px; color:#ffde9c }
+.audio-control button:disabled,.playback button:disabled { opacity:.6 }
+.languages,.personal,.replay { margin-top:12px; border-radius:12px; background:var(--soft); padding:12px }
+.languages { padding:3px; gap:0 }
+.languages button { flex:1; font-weight:650; color:var(--muted); font-size:13px; min-height:44px; border-radius:10px }
+.languages button[aria-pressed=true] { background:var(--white); color:var(--ink); box-shadow:0 1px 4px #0002 }
+.suggestions button.more-prompts { border:0; background:transparent; text-decoration:underline; text-underline-offset:3px }
+.evidence summary,.profile label,.jump label { min-height:44px; line-height:1.6 }
+.evidence .source-list { margin:0; max-height:190px; overflow:auto; padding:4px }
+.suggestions button,.cheers button,.source-list button,.inline-actions button,.filters button { min-height:44px }
+.cheers,.badges,.replay-steps,.profile-balls,.analysis-head,.insights-heading,.personal-head,.series { flex-wrap:wrap }
+.cheers { margin:10px 0; gap:5px }
+.cheers button { color:var(--green); background:var(--tint); border-radius:8px; font-size:13px; font-weight:650; padding:0 9px }
+.personal-head,.replay-head,.analysis-head,.insights-heading,.graph-key { justify-content:space-between }
+.personal-head { font-size:14px }
+.personal-head span { font-size:12px; color:var(--muted) }
+.personal-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:12px 0; font-size:12px; color:var(--muted); gap:3px; text-align:center }
+.personal-stats b { display:block; font-size:18px; color:var(--ink); font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.badges { margin:8px 0 }
+.badges span { background:var(--tint); color:var(--green); border-radius:6px; font-weight:650; font-size:12px; padding:5px 8px }
+.personal summary { min-height:44px; padding:12px 0 0 }
+.pick-history { max-height:270px; overflow:auto }
+.pick-history>div { padding:10px 0; font-size:13px; border-top:1px solid var(--line); line-height:1.5 }
+.pick-history small,.replay-head small { color:var(--muted); font-size:12px }
+.pick-history>div>div { display:flex; justify-content:space-between; gap:4px; flex-wrap:wrap }
+.replay-steps { padding:12px 0 }
+.replay-steps .chip,.profile-balls .chip { min-width:44px; height:44px; border:1px solid var(--stroke) }
+.replay-steps .chip[aria-current] { border:2px solid var(--ink); outline-offset:2px; box-shadow:0 0 0 2px var(--white) }
+.playback { flex-wrap:wrap; gap:6px }
+.playback button { min-width:44px; min-height:44px; font-weight:700; border-radius:9px; font-size:24px; background:var(--white) }
+.playback .play { background:var(--button); color:var(--on-button); font-size:14px; padding:0 14px }
+.playback select { width:78px; margin-left:auto; padding:7px; font-size:14px }
+.analysis { padding:20px 24px; color:var(--ink); --kas:#006d67; --how:#a34c08 }
+:root[data-theme=dark] .analysis { --kas:#53e6c9; --how:#ffb55a }
+.analysis-head h2 { font-size:22px; letter-spacing:-.04em }
+.analysis .filters { margin:0 }
+.analysis h3 { font-size:19px; letter-spacing:-.03em }
+.analysis h4 { margin:16px 0 8px; font-size:15px }
+.insights-heading { margin:22px 0 12px; align-items:baseline }
+.insights-heading span,.graph-key,.graph-event small { color:var(--muted); font-weight:550; font-size:12px }
+.curve { border-radius:14px; border:1px solid var(--line); padding:16px }
+.team-0 { color:var(--kas) }
+.team-1 { color:var(--how) }
+.series button { font-weight:750; font-variant-numeric:tabular-nums; font-size:15px; min-height:44px; padding:7px 12px; border:1px solid transparent; border-radius:10px }
+.series button[aria-pressed=true] { border-color:currentColor; background:var(--soft) }
+.series i { width:17px; border-top:3px solid; display:inline-block; margin:0 7px 4px 0 }
+.series .team-1 i { border-top-style:dashed }
+.series small { margin-left:5px; font-weight:500 }
+.graph { display:block; width:100%; margin-top:10px; cursor:crosshair; overflow:visible }
+.graph text { fill:var(--muted); font-size:13px; font-variant-numeric:tabular-nums }
+.graph-key { justify-content:center; gap:16px; margin:8px 0 0; flex-wrap:wrap }
+.scrub { padding:0; width:100%; cursor:ew-resize; accent-color:var(--accent); display:block }
+.graph-event { padding:13px; border-radius:10px; background:var(--soft); text-align:left; width:100%; gap:12px }
+.graph-event strong,.graph-event small { display:block; line-height:1.5 }
+.graph-event strong { font-size:15px }
+.graph-event span:last-child { margin-left:auto; display:inline-flex; align-items:center; color:var(--green); font-weight:bold; font-size:13px }
+.snap-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin:14px 0 20px }
+.snap-facts>div { padding:14px; border-radius:10px; background:var(--soft); display:flex; flex-direction:column; gap:4px; align-items:start }
+.snap-facts small,.snap-facts span { font-size:13px; color:var(--muted); line-height:1.5; font-weight:500 }
+.snap-facts b { font-size:20px; letter-spacing:-.04em }
+.snap-facts button { min-height:44px; padding:0 }
+.profile,.jump { border-top:1px solid var(--line); padding-top:16px; margin-top:18px }
+.profile label,.jump label { display:block; margin:0; font-size:17px; letter-spacing:-.02em; min-height:34px }
+.profile dl { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; padding:12px; background:var(--soft); border-radius:10px; margin:8px 0 12px; font-variant-numeric:tabular-nums }
+.profile dt { font-size:12px; color:var(--muted) }
+.profile dd { font-size:16px; margin:3px 0 0; font-weight:700 }
+.jump input { flex:1; min-width:0 }
+.jump .outline-button { margin:0 }
+.report { border-radius:14px; padding:18px; background:var(--tint); margin-top:16px }
+.report h3 { margin:7px 0 10px }
+.report p { font-size:14px; line-height:1.55; margin-top:6px }
+.report-event { background:var(--white); padding:9px 12px; width:100%; text-align:left; margin-top:6px; font-size:14px; border-radius:9px }
+.report-event svg { margin-left:auto; flex:none }
+.report-event:hover,.graph-event:hover { background:var(--hover) }
+@media(max-width:680px){
+  .segmented button svg { display:none }
+  .segmented button { font-size:clamp(12px,3.45vw,15px); padding-inline:1px; letter-spacing:-.02em }
+  .analysis { padding:16px 12px }
+  .analysis-head h2 { font-size:19px }
+  .analysis-head .filters { width:100% }
+  .analysis .filters button { flex:1 }
+  .curve { padding:10px }
+  .graph text { font-size:17px }
+  .graph-key { font-size:11px; gap:10px }
+  .series { gap:4px }
+  .series button { font-size:13px; padding:4px 7px; flex:1 }
+  .series small { display:block; margin-left:0 }
+  .graph-event { padding:9px; gap:7px }
+  .graph-event strong { font-size:13px }
+  .graph-event span:last-child { font-size:12px }
+  .profile dl { grid-template-columns:repeat(3,1fr); row-gap:15px }
+  .snap-facts { grid-template-columns:1fr 1fr; gap:6px }
+  .snap-facts>div { padding:10px }
+  .snap-facts>div:nth-child(3) { grid-column:1/-1; flex-direction:row; align-items:baseline; justify-content:space-between; flex-wrap:wrap }
+  .report { padding:13px }
+  .audio-control button { padding:0 9px; gap:4px; font-size:12px }
+  .replay { padding:8px }
+  .replay-head { font-size:14px; flex-wrap:wrap }
+  .playback .play { padding:0 8px }
+  .playback select { width:64px; padding:3px }
+  .commentary-row { margin-top:2px }
+  .languages button { font-size:12px }
+}
+@media (forced-colors:active) {
+  .languages button[aria-pressed=true],.replay-steps .chip[aria-current],.series button[aria-pressed=true] { outline:2px solid Highlight }
+}

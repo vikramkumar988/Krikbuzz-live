@@ -63,7 +63,7 @@ export function TeamBadge({short}:{short:string}) {
 }
 export function chip(b:Ball) { return 'chip '+(b.wicket?'wicket':b.batRuns>=4?'boundary':b.extras.wide||b.extras.noBall?'extra':'') }
 
-export function ScorePanel({state:s,status,onPredict}:{state:PublicState;status:string;onPredict:()=>void}) {
+export function ScorePanel({state:s,status,onPredict,audio}:{state:PublicState;status:string;onPredict:()=>void;audio:React.ReactNode}) {
   const team=s.teams.find(t=>t.short===s.battingTeam)!
   const last=s.balls.at(-1), current=s.state.current
   const recent=s.balls.filter(b=>b.cycleId===s.cycleId&&b.innings===s.innings&&b.over===s.over)
@@ -101,7 +101,7 @@ export function ScorePanel({state:s,status,onPredict}:{state:PublicState;status:
         </div>
         <span>{current.overRuns[s.over]??0} {(current.overRuns[s.over]??0)===1?'run':'runs'}</span>
       </div>
-      <div className="latest-call"><Icon name="live" size={17}/>{last?<><span>Last ball</span> {last.cycleId!==s.cycleId||last.innings!==s.innings?'Previous innings · ':''}{s.lines[last.seq]||factualLine(last)}</>:'Waiting for the first delivery'}</div>
+      <div className="commentary-row"><div className="latest-call"><Icon name="live" size={17}/>{last?<><span>Last ball</span> {last.cycleId!==s.cycleId||last.innings!==s.innings?'Previous innings · ':''}{s.lines[last.seq]||factualLine(last)}</>:'Waiting for the first delivery'}</div>{audio}</div>
     </div>
     <button className="mobile-predict" onClick={onPredict}>Predict next over <Icon name="arrow" size={16}/></button>
   </section>

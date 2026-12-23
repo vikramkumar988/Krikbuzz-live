@@ -7,7 +7,7 @@ export type Ball = {
   scoreAfter:{runs:number;wickets:number;legal:number;overs:string;crr:number|null}; inningsDone:boolean
 }
 export type MatchView = ReturnType<typeof describeMatch>
-export type PublicState = MatchView & {balls:Ball[]; lines:Record<number,string>; summaries:Record<number,any>; aiEnabled:boolean}
+export type PublicState = MatchView & {balls:Ball[]; lines:Record<number,string>; origins?:Record<number,string>; summaries:Record<number,any>; aiEnabled:boolean}
 export type Recap = {from:number;to:number;count:number;runs:number;wickets:number;groups:{cycleId:number;innings:number;runs:number;wickets:number;count:number}[]}
 export const ballRuns = (b:Ball) => b.batRuns+b.extras.wide+b.extras.noBall
 export const label = (b:Ball) => b.wicket?'W':b.extras.wide?'Wd':b.extras.noBall?'Nb'+(b.batRuns?'+'+b.batRuns:''):String(b.batRuns)
@@ -39,7 +39,8 @@ async function save(s:PublicState,recoveryCursor?:number) {
       if(!old||s.latestSeq>=old.latestSeq){
         const lines=Object.fromEntries(Object.entries({...old?.lines,...s.lines}).filter(([n])=>Number(n)>s.latestSeq-240))
         const summaries=Object.fromEntries(Object.entries({...old?.summaries,...s.summaries}).sort(([a],[b])=>Number(b)-Number(a)).slice(0,6))
-        store.put({...s,recoveryCursor,lines,summaries},'demo')
+        const origins=Object.fromEntries(Object.entries({...old?.origins,...s.origins}).filter(([n])=>Number(n)>s.latestSeq-240))
+        store.put({...s,recoveryCursor,lines,summaries,origins},'demo')
       }
     }
     t.oncomplete=()=>resolve(); t.onerror=()=>reject(t.error)
@@ -105,9 +106,9 @@ export function useLive(onNotice:(v:any)=>void) {
         if (!current) {
           const snap=await api<MatchView & {balls:Ball[];ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot')
           if (!active) return
-          const lines:Record<number,string>={},summaries:Record<number,any>={}
-          for (const a of snap.ai) { if(a.kind==='commentary'){if(a.result.source!=='deterministic')lines[a.seq]=a.result.text} else summaries[a.seq]=a.result }
-          commit({...snap,lines,summaries})
+          const lines:Record<number,string>={},origins:Record<number,string>={},summaries:Record<number,any>={}
+          for (const a of snap.ai) { if(a.kind==='commentary'){lines[a.seq]=a.result.text;origins[a.seq]=a.result.source} else summaries[a.seq]=a.result }
+          commit({...snap,lines,origins,summaries})
         }
         const url=new URL('/ws',location.href); url.protocol=location.protocol==='https:'?'wss:':'ws:'
         url.searchParams.set('matchId','demo'); url.searchParams.set('since',String(current!.latestSeq))
@@ -124,7 +125,8 @@ export function useLive(onNotice:(v:any)=>void) {
               const input:Delivery={batRuns:b.batRuns,wide:!!b.extras.wide,noBall:!!b.extras.noBall,wicket:b.wicket}
               const m=advance(current.state,input).match
               const lines=Object.fromEntries(Object.entries(current.lines).filter(([n])=>Number(n)>b.seq-240))
-              commit({...current,...describeMatch(m,b.seq),lines,balls:[...current.balls,b].slice(-240)})
+              const origins=Object.fromEntries(Object.entries(current.origins??{}).filter(([n])=>Number(n)>b.seq-240))
+              commit({...current,...describeMatch(m,b.seq),lines,origins,balls:[...current.balls,b].slice(-240)})
               setProgress(p=>p?{...p,at:Math.min(b.seq,p.through)}:null)
             } else if(event.type==='replay_start') {
               if(away!==undefined&&event.through>away)setProgress({from:away,through:event.through,at:current.latestSeq})
@@ -133,9 +135,9 @@ export function useLive(onNotice:(v:any)=>void) {
               setStatus('Live')
               void api<{ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot').then(snap=>{
                 if(!active||!current)return
-                const lines={...current.lines},summaries={...current.summaries}
-                for(const a of snap.ai){if(a.kind==='commentary'){if(a.result.source!=='deterministic')lines[a.seq]=a.result.text}else summaries[a.seq]=a.result}
-                commit({...current,lines,summaries,aiEnabled:snap.aiEnabled})
+                const lines={...current.lines},origins={...current.origins},summaries={...current.summaries}
+                for(const a of snap.ai){if(a.kind==='commentary'){lines[a.seq]=a.result.text;origins[a.seq]=a.result.source}else summaries[a.seq]=a.result}
+                commit({...current,lines,origins,summaries,aiEnabled:snap.aiEnabled})
               }).catch(()=>{})
               const range=recoveryRange(away,event.seq), original=away, recoveringSocket=socket
               if (range) {
@@ -150,7 +152,7 @@ export function useLive(onNotice:(v:any)=>void) {
                 if(current)void save(current).catch(()=>{})
               }
             } else if (event.type==='commentary') {
-              if(event.source!=='deterministic')commit({...current,lines:{...current.lines,[event.seq]:event.text}})
+              if(event.seq>current.latestSeq-240)commit({...current,lines:{...current.lines,[event.seq]:event.text},origins:{...current.origins,[event.seq]:event.source}})
             } else if (event.type==='summary') {
               const summaries=Object.fromEntries(Object.entries({...current.summaries,[event.seq]:event}).slice(-6))
               commit({...current,summaries})

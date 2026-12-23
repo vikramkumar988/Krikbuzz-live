@@ -4,9 +4,12 @@ import { api, ApiError, useLive, label, ballRuns, factualLine, type Ball, type P
 import { battingTeam, teams, overs } from '../../../packages/cricket/engine'
 import { matchHighlights } from './highlights'
 import { chip, Flash, HighlightList, Icon, Mark, MomentAnnouncement, ScorePanel, TeamBadge, ThemeSwitch } from './match-display'
+import { Listen, PredictionForm, Replay, Suggestions, type Language } from './fan-tools'
+import { Analysis } from './analysis'
 import './style.css'
+import './insights.css'
 
-type MatchView = 'Feed'|'Scorecard'|'Highlights'
+type MatchView = 'Feed'|'Scorecard'|'Highlights'|'Insights'
 type Tab = 'Predict'|'Chat'|'Ask'
 type Message = {id:number;text:string;name:string;created_at:string}
 type User = {id:string;name:string;role:string}
@@ -14,6 +17,10 @@ type OverFilter = {over:number;cycleId:number;innings:number}
 function App() {
   const [tab,setTab]=useState<Tab>('Predict'), [liveView,setLiveView]=useState<MatchView>('Feed')
   const [mobileLive,setMobileLive]=useState(()=>matchMedia('(max-width:680px)').matches), [compact,setCompact]=useState(false)
+  const [language,setLanguage]=useState<Language>('English')
+  const [previous,setPrevious]=useState(false)
+  const [replayId,setReplayId]=useState(0)
+  const [pauseReplay,setPauseReplay]=useState(false)
   const [bigScreen,setBigScreen]=useState(false)
   useEffect(()=>{
     if(!bigScreen)return
@@ -69,7 +76,7 @@ function App() {
   },[auth])
   useEffect(()=>{if(auth)document.querySelector<HTMLElement>('.modal input')?.focus()},[authMode])
   useEffect(()=>{
-    if (!token) {setUser(null);setMine([]);setPredictionMsg('');return}
+    if (!token) {setUser(null);setMine([]);setPredictionMsg('');setAnswer(null);setAskError('');return}
     let active=true
     const verifySession=()=>{
       void api<{user:User}>('/auth/me',undefined,token).then(r=>{if(active)setUser(r.user)}).catch(e=>{
@@ -98,15 +105,18 @@ function App() {
           return {messages:all}
         }
         const [chat,board,personal]=await Promise.all([
-          fetchChat(),api<{rankings:any[]}>('/matches/demo/leaderboard'),
+          fetchChat(),api<{rankings:any[];cycleId:number}>('/matches/demo/leaderboard'),
           token?api<{predictions:any[]}>('/matches/demo/predictions/me',undefined,token):Promise.resolve({predictions:[]})
         ])
-        if(active){setMessages(old=>[...new Map([...old,...chat.messages].map(m=>[m.id,m])).values()].sort((a,b)=>a.id-b.id).slice(-200));setRankings(board.rankings);setMine(personal.predictions)}
-      } catch {}
+        if(active){setMessages(old=>[...new Map([...old,...chat.messages].map(m=>[m.id,m])).values()].sort((a,b)=>a.id-b.id).slice(-200));setRankings(board.cycleId===state?.cycleId?board.rankings:[]);setMine(personal.predictions)}
+      } catch(e) {
+        if(active&&e instanceof ApiError&&e.status===401){sessionStorage.removeItem('kb-token');setToken('');setUser(null)}
+      }
     }
     void refresh(); const t=setInterval(()=>void refresh(),5000)
     return ()=>{active=false;clearInterval(t)}
-  },[status,token,target?.cycleId,target?.innings,target?.over])
+  },[status,token,state?.cycleId,target?.cycleId,target?.innings,target?.over])
+  useEffect(()=>{setRankings([])},[state?.cycleId])
   useEffect(()=>{setBucket('');setPredictionMsg('')},[target?.cycleId,target?.innings,target?.over])
   useEffect(()=>{if((tab!=='Ask'||mobileLive||bigScreen)&&recognition.current){recognition.current.abort();recognition.current=null;setVoice(false)}},[tab,mobileLive,bigScreen])
   useEffect(()=>{
@@ -132,7 +142,7 @@ function App() {
     } catch(e){setAuthError((e as Error).message)} finally{setBusy(false)}
   }
   async function submitPrediction() {
-    if (!target || !bucket || needAuth()) return
+    if (!target || !bucket || historical || scope || status!=='Live' || needAuth()) return
     setBusy(true)
     const submittedTarget=targetKey
     try {await api('/matches/demo/predictions',{innings:target.innings,over:target.over,cycleId:target.cycleId,bucket},token);if(currentTarget.current===submittedTarget)setPredictionMsg('Prediction accepted.');setMine((await api<{predictions:any[]}>('/matches/demo/predictions/me',undefined,token)).predictions)}
@@ -144,6 +154,7 @@ function App() {
     setBusy(true);setChatError('')
     try {const r=await api<{message:Message}>('/matches/demo/chat',{text:draft,requestId:requestId.current},token);addMessage(r.message);setDraft('');lastDraft.current=''}
     catch(e){if(e instanceof ApiError&&e.status===429)setRetrySeconds(e.retryAfter||10)
+      else if(e instanceof ApiError&&e.status===503)setChatError('Moderation is unavailable. Your message was not posted. Try again or send a quick cheer.')
       else setChatError((e as Error).message)} finally{setBusy(false)}
   }
   async function askQuestion(e:React.FormEvent) {
@@ -160,7 +171,7 @@ function App() {
     const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition
     if(!Speech){setVoiceError('Voice input is unavailable in this browser. You can type your question.');return}
     if(voice){const r=recognition.current;recognition.current=null;r?.abort();setVoice(false);return}
-    const r=new Speech();recognition.current=r;r.lang='en-IN';r.interimResults=false
+    const r=new Speech();recognition.current=r;r.lang=language==='English'?'en-IN':'hi-IN';r.interimResults=false
     r.onresult=(e:any)=>{if(recognition.current===r)setQuestion(old=>(old+' '+e.results[0][0].transcript).trim())}
     r.onerror=(e:any)=>{if(recognition.current===r&&e.error!=='aborted')setVoiceError('Microphone unavailable or permission denied. Type your question instead.')}
     r.onend=()=>{if(recognition.current===r){setVoice(false);recognition.current=null}}
@@ -182,6 +193,7 @@ function App() {
     } catch(e){setPushMsg((e as Error).message)}
   }
   function inspect(b:Ball) {
+    setReplayId(n=>n+1);setPauseReplay(false)
     setBigScreen(false);setHistorical(b);setScope(null);setSourceError('')
     if(matchMedia('(max-width:680px)').matches)setMobileLive(true)
     requestAnimationFrame(()=>{
@@ -190,6 +202,7 @@ function App() {
     })
   }
   async function inspectSource(seq:number,asOf:number) {
+    if(seq>asOf||seq<1)return
     const cached=state?.balls.find(b=>b.seq===seq)
     if(cached){inspect(cached);return}
     try {
@@ -206,8 +219,9 @@ function App() {
   }
   const currentPrediction=mine.find(p=>p.cycle_id===target?.cycleId&&p.innings===target?.innings&&p.over_no===target?.over)
   const changeTab=(t:Tab)=>{
-    setTab(t);setMobileLive(false)
+    setTab(t);setMobileLive(false);setPauseReplay(true)
     if(t!=='Ask'){setScope(null);setHistorical(null)}
+    if(t==='Ask'&&!matchMedia('(max-width:1050px)').matches)requestAnimationFrame(()=>document.getElementById('question')?.focus())
     if(matchMedia('(max-width:680px)').matches)requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'auto'}))
     else if(matchMedia('(max-width:1050px)').matches)requestAnimationFrame(()=>document.querySelector('.fan-panel')?.scrollIntoView({block:'start'}))
   }
@@ -219,6 +233,10 @@ function App() {
   const setMatchView=(view:MatchView)=>{
     setLiveView(view)
     if(matchMedia('(max-width:680px)').matches)setMobileLive(true)
+  }
+  function openReport(){
+    setMatchView('Insights');setPrevious(true);setHistorical(null);setScope(null)
+    requestAnimationFrame(()=>document.querySelector('.feed-panel')?.scrollIntoView({block:'start'}))
   }
   const highlights=React.useMemo(()=>state?matchHighlights(state):[],[state?.balls,state?.state,state?.latestSeq])
   return <div className={bigScreen?'app presenting':'app'}>
@@ -247,7 +265,7 @@ function App() {
       </section>:
       <div className="layout">
         <div className="primary">
-          <ScorePanel state={state} status={status} onPredict={()=>changeTab('Predict')}/>
+          <ScorePanel state={state} status={status} onPredict={()=>changeTab('Predict')} audio={<Listen ball={state.balls.at(-1)} live={status==='Live'} muted={!!historical||voice}/>}/>
           {progress&&<section className="history-detail"><label htmlFor="replay-progress">Recovering deliveries · {Math.max(0,progress.at-progress.from)} of {progress.through-progress.from}</label>
             <progress id="replay-progress" value={Math.max(0,progress.at-progress.from)} max={progress.through-progress.from}/></section>}
           <MomentAnnouncement story={highlights[0]} status={status} seq={state.latestSeq}/>
@@ -277,13 +295,15 @@ function App() {
           {historical&&<section className="history-detail historical-detail" tabIndex={-1}><div className="eyebrow">As of #{historical.seq} · Match {historical.cycleId} · Innings {historical.innings}</div><h3>{factualLine(historical)}</h3>
             <p>Before {historical.scoreAfter.runs-ballRuns(historical)}/{historical.scoreAfter.wickets-Number(historical.wicket)} · After {historical.scoreAfter.runs}/{historical.scoreAfter.wickets} · {historical.scoreAfter.overs} overs</p>
             <p>{historical.bowler} bowling · {historical.battingTeam} batting</p>
+            <Replay key={replayId} ball={historical} state={state} step={setHistorical} paused={pauseReplay||bigScreen||auth} resume={()=>setPauseReplay(false)}/>
             <div className="inline-actions"><button className="text-button" onClick={()=>{changeTab('Ask');setQuestion('What was the score after delivery '+historical.seq+'?')}}>Ask about this ball</button>
             <button className="text-button muted" onClick={()=>{setHistorical(null);setScope(null);window.scrollTo({top:0})}}>Return to live</button></div></section>}
           <section className="feed-panel">
             <div className="section-head">
-              <div className="segmented" role="group" aria-label="Match view">{(['Feed','Scorecard','Highlights'] as const).map(v=><button key={v} aria-pressed={liveView===v} className={liveView===v?'active':''} onClick={()=>{setMatchView(v);setSelectedOver(null)}}><Icon name={v==='Feed'?'live':v==='Scorecard'?'chart':'flash'} size={17}/>{v}</button>)}</div>
+              <div className="segmented" role="group" aria-label="Match view">{(['Feed','Scorecard','Highlights','Insights'] as const).map(v=><button key={v} aria-pressed={liveView===v} className={liveView===v?'active':''} onClick={()=>{setMatchView(v);setSelectedOver(null);setPrevious(false)}}><Icon name={v==='Feed'?'live':v==='Scorecard'?'chart':v==='Insights'?'live':'flash'} size={17}/>{v}</button>)}</div>
             </div>
-            {liveView==='Highlights'?<HighlightList state={state} stories={highlights} inspect={inspect} inspectSource={inspectSource}/>:
+            {liveView==='Insights'?<Analysis state={state} inspect={inspect} previous={previous} setPrevious={setPrevious} jump={inspectSource}/>:
+            liveView==='Highlights'?<HighlightList state={state} stories={highlights} inspect={inspect} inspectSource={inspectSource}/>:
             liveView==='Feed'?<Feed state={state} inspect={inspect} selectedOver={selectedOver} mine={mine} clearOver={()=>setSelectedOver(null)}/>:
             <Scorecard state={state} inspectSource={inspectSource} selection={cardInnings} setSelection={setCardInnings} selectOver={f=>{setSelectedOver(f);setMatchView('Feed');requestAnimationFrame(()=>document.querySelector('.feed-panel')?.scrollIntoView({block:'start'}))}}/>}
           </section>
@@ -294,7 +314,7 @@ function App() {
             <nav className="fan-tabs" aria-label="Fan zone"><button className={'live-tab '+(mobileLive&&liveView!=='Scorecard'?'active':'')} onClick={goLive} aria-current={mobileLive&&liveView!=='Scorecard'?'page':undefined}><Icon name="live"/>Live</button>
               <button className={'card-tab '+(mobileLive&&liveView==='Scorecard'?'active':'')} onClick={goScorecard} aria-current={mobileLive&&liveView==='Scorecard'?'page':undefined}><Icon name="chart"/>Scorecard</button>
               {(['Predict','Chat','Ask'] as const).map(t=><button key={t} className={!mobileLive&&tab===t?'active':''} onClick={()=>changeTab(t)} aria-current={!mobileLive&&tab===t?'page':undefined}><Icon name={t.toLowerCase()}/>{t}</button>)}</nav>
-            {tab==='Predict'&&<div className="fan-content">
+            {tab==='Predict'&& <div className="fan-content">
               <h3>Predict the over</h3>
               <p className="subtext">Pick the total runs for the next open over.</p>
               {target&&<div className="target-line"><span>Innings {target.innings} · Over {target.over}<small>Match {target.cycleId}</small></span><b>{status!=='Live'?'PAUSED':currentPrediction?'LOCKED':'OPEN'}</b></div>}
@@ -302,14 +322,14 @@ function App() {
               <button className="primary-button" disabled={busy||!target||!bucket||!!currentPrediction||!!historical||status!=='Live'} onClick={()=>void submitPrediction()}>{currentPrediction?'Prediction submitted':'Commit prediction'}<Icon name="arrow" size={18}/></button>
               {(predictionMsg||historical)&&<p className={'feedback '+(predictionMsg==='Prediction accepted.'&&!historical?'success':'')} role="status">{historical?'Return to live to predict.':predictionMsg}</p>}
               <p className="fineprint">10 pts for an exact pick · 3 pts for an adjacent range</p>
+              {user&&<PredictionForm picks={mine} rank={rankings.find(r=>r.id===user.id)} cycle={state.cycleId}/>}
               <div className="rule"/><div className="small-title"><Icon name="trophy" size={19}/> Leaderboard</div>
               {rankings.length?<ol className="rank-list">{rankings.slice(0,5).map(r=><li key={r.id} className={r.id===user?.id?'your-rank':''}><span className="rank-number">{String(r.rank).padStart(2,'0')}</span><span className="rank-name">{r.name}{r.id===user?.id?' · You':''}</span><b>{r.points} pts</b></li>)}</ol>:<div className="empty-ranks"><Icon name="trophy" size={28}/><p>Rankings appear when the first predictions settle.</p></div>}
-              {rankings.find(r=>r.id===user?.id&&r.rank>5)&&<p className="subtext">Your rank · {rankings.find(r=>r.id===user?.id).rank} · {rankings.find(r=>r.id===user?.id).points} pts</p>}
               {rankings.length>0&&<p className="fineprint">Ties are ordered by name, then account ID.</p>}
-              {mine.length>0&&<details><summary>Your prediction history</summary>{mine.slice(0,12).map(p=><p className="fineprint" key={p.id}>Cycle {p.cycle_id} · I{p.innings} O{p.over_no} · {p.bucket} · {p.status}{p.points!=null?' · '+p.points+' pts':''}</p>)}</details>}
             </div>}
             {tab==='Chat'&&<div className="fan-content"><h3>Match chat</h3><p className="subtext">Messages appear after moderation.</p>
               <div className="chat-list" aria-label="Chat messages">{messages.length?messages.slice(-60).map(m=><div className="message" key={m.id}><b>{m.name}</b><p>{m.text}</p></div>):<p className="empty-copy">No approved messages yet.</p>}</div>
+              <div className="cheers" role="group" aria-label="Quick cheers">{['Great shot!','Well played!','क्या शॉट है!'].map(q=><button key={q} onClick={()=>{setDraft(q);setChatError('');document.getElementById('chat-draft')?.focus()}}>{q}</button>)}</div>
               <form onSubmit={sendChat}><label htmlFor="chat-draft">Message</label><textarea id="chat-draft" maxLength={500} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Share your take…"/>
               <button className="primary-button" disabled={busy||retrySeconds>0||!draft.trim()||status!=='Live'}>{retrySeconds?'Try again in '+retrySeconds+'s':'Send message'} <Icon name="arrow" size={18}/></button></form>
               {retrySeconds>0&&<p className="feedback" role="alert">Five messages in ten seconds. Your draft is saved.</p>}
@@ -319,15 +339,15 @@ function App() {
               <p className="subtext">Answers use recorded deliveries.</p>
               {scope&&<p className="target-line">Scope #{scope.from}–{scope.to} <button className="text-button" onClick={()=>setScope(null)}>Clear</button></p>}
               {historical&&<p className="target-line">As of #{historical.seq} <button className="text-button" onClick={()=>setHistorical(null)}>Clear</button></p>}
-              <div className="suggestions">{['Who is the top scorer?','What is the current score?','Who took the last wicket?'].map(q=><button key={q} onClick={()=>setQuestion(q)}>{q}</button>)}</div>
+              <Suggestions language={language} choose={q=>{setQuestion(q);setAnswer(null);document.getElementById('question')?.focus()}} setLanguage={setLanguage} scope={scope?'recap':historical?'ball':'live'}/>
               <form onSubmit={askQuestion}><label htmlFor="question">Your question</label><textarea id="question" value={question} maxLength={500} onChange={e=>setQuestion(e.target.value)} placeholder="Ask about the match…"/>
                 <div className="ask-actions"><button type="button" className="outline-button" onClick={startVoice}><Icon name="mic" size={18}/>{voice?'Cancel':'Voice'}</button><button className="primary-button" disabled={busy||!question.trim()||status!=='Live'}>Ask <Icon name="arrow" size={18}/></button></div></form>
               {(askError||voiceError)&&<p className="feedback" role="alert">{askError||voiceError}</p>}
                 {answer&&<div className="answer" role="status"><div className="eyebrow">AS OF #{answer.asOf} · {answer.source==='model'?'AI interpretation':'Database fallback'}</div><p>{answer.text}</p>
-                <div className="source-list">{answer.seqs.slice(-20).map(n=><button key={n} onClick={()=>void inspectSource(n,Number(answer.asOf))}>#{n}</button>)}</div></div>}
+                {answer.seqs.length>0&&<details className="evidence"><summary>View evidence · {answer.seqs.length} {answer.seqs.length===1?'delivery':'deliveries'}</summary><div className="source-list">{answer.seqs.map(n=><button key={n} onClick={()=>void inspectSource(n,Number(answer.asOf))}>#{n}</button>)}</div></details>}</div>}
             </div>}
           </section>
-          {state.state.lastResult&&<section className="previous"><Icon name="trophy" size={18}/><div><small>Previous result · Match {state.state.lastResult.cycleId}</small><strong>{state.state.lastResult.text}</strong></div></section>}
+          {state.state.lastResult&&<section className="previous"><Icon name="trophy" size={18}/><div><small>Previous result · Match {state.state.lastResult.cycleId}</small><strong>{state.state.lastResult.text}</strong><button className="text-button" onClick={openReport}>Read match report <Icon name="arrow" size={15}/></button></div></section>}
           <section className="notes-panel"><div className="small-title"><Icon name="bell" size={18}/> Wicket alerts</div><p className="subtext">Get a notification when a wicket falls.</p><button className="outline-button" onClick={()=>void togglePush()}>Manage alerts</button>{pushMsg&&<p className="fineprint" role="status">{pushMsg}</p>}</section>
         </aside>
       </div>}
@@ -394,7 +414,7 @@ function Feed({state,inspect,selectedOver,clearOver,mine}:{state:PublicState;ins
     {selectedOver!==null&&<div className="filter-row">Cycle {selectedOver.cycleId} · I{selectedOver.innings} · Over {selectedOver.over} {prediction&&<b>{prediction.points??0} pts · {prediction.status}</b>}<button className="text-button" onClick={clearOver}>Clear filter</button></div>}
     {rows.length?rows.map(b=><button className="feed-row" key={b.seq} onClick={()=>inspect(b)}>
       <span className={chip(b)}>{label(b)}</span>
-      <span className="feed-copy"><b>{state.lines[b.seq]||factualLine(b)}</b><small>{b.battingTeam} · {b.cycleId!==state.cycleId?'Match '+b.cycleId+' · ':''}Over {b.over} · #{b.seq}{state.lines[b.seq]?' · AI-assisted commentary':''}</small></span>
+      <span className="feed-copy"><b>{state.lines[b.seq]||factualLine(b)}</b><small>{b.battingTeam} · {b.cycleId!==state.cycleId?'Match '+b.cycleId+' · ':''}Over {b.over} · #{b.seq}{state.origins?.[b.seq]==='model-cache'?' · Cached AI style':' · Match data'}</small></span>
       <span className="feed-score">{b.scoreAfter.runs}/{b.scoreAfter.wickets}<small>{b.scoreAfter.overs} ov</small></span><Icon name="right" size={15}/>
     </button>):<p className="subtext">The first delivery will appear here shortly.</p>}
   </div>
