@@ -6,7 +6,7 @@ const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:existsSync(edge)?{executablePath:edge}:{})})
 const base=process.argv[2]||'http://127.0.0.1:58080'
 const desktop=await browser.newContext({viewport:{width:1440,height:1000}})
-const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true})
+const phone=await browser.newContext({viewport:{width:390,height:844},colorScheme:'light',isMobile:true,deviceScaleFactor:1,hasTouch:true})
 try {
   const a=await desktop.newPage(), b=await phone.newPage()
   const errors=[]
@@ -46,10 +46,24 @@ try {
     await a.getByText(/Database fallback/).waitFor()
   }
   await b.evaluate(()=>navigator.serviceWorker.ready)
+  await b.getByRole('button',{name:'Switch to dark mode'}).click()
+  await b.waitForFunction(()=>document.documentElement.dataset.theme==='dark')
+  await b.waitForFunction(async()=>!!(await caches.match('/stadium.svg')))
   await phone.setOffline(true)
   await b.getByText('Offline',{exact:true}).first().waitFor()
   await b.reload({waitUntil:'domcontentloaded'})
   await b.getByLabel('Live scoreboard').waitFor()
+  assert.equal(await b.evaluate(()=>document.documentElement.dataset.theme),'dark')
+  await b.getByText(/Offline · Last delivery/).waitFor()
+  await b.evaluate(async()=>{const img=new Image();img.src='/stadium.svg';await img.decode()})
+  await b.getByRole('button',{name:'Highlights',exact:true}).click()
+  await b.getByRole('heading',{name:'Key moments'}).waitFor()
+  if(await b.locator('.moment').count()){
+    const seq=await b.locator('.moment').first().getAttribute('data-seq')
+    await b.locator('.moment').first().click()
+    assert.match(await b.locator('.historical-detail').textContent(),new RegExp('As of #'+seq+' '))
+    await b.getByRole('button',{name:'Return to live'}).click()
+  }
   await b.waitForTimeout(8500)
   await phone.setOffline(false)
   await b.locator('.connection.online').waitFor({timeout:20000})
@@ -57,5 +71,5 @@ try {
   await b.getByRole('button',{name:/Back live/}).click()
   await b.getByText(/While you were away/).waitFor()
   assert.deepEqual(errors,[])
-  console.log('PASS browser desktop/mobile, signup, prediction, scorecard, 9 database-backed Ask questions, offline reload and recovery')
+  console.log('PASS browser desktop/mobile, signup, prediction, scorecard, 9 database-backed Ask questions, offline dark theme, cached stadium, highlights and recovery')
 } finally {await browser.close()}

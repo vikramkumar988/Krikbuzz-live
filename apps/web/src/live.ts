@@ -46,14 +46,14 @@ async function save(s:PublicState,recoveryCursor?:number) {
   })
 }
 export class ApiError extends Error {
-  constructor(public status:number,message:string) { super(message) }
+  constructor(public status:number,message:string,public retryAfter?:number) { super(message) }
 }
 export async function api<T=any>(path:string, body?:unknown, token?:string):Promise<T> {
   const r=await fetch('/api'+path,{method:body===undefined?'GET':'POST',
     headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},
     ...(body===undefined?{}:{body:JSON.stringify(body)})})
   const data=await r.json()
-  if (!r.ok) throw new ApiError(r.status,r.status===429?'Too many messages. Try again in '+(r.headers.get('Retry-After')||'10')+' seconds.':data.error||'Request failed')
+  if (!r.ok) throw new ApiError(r.status,data.error||'Request failed',Number(r.headers.get('Retry-After')))
   return data
 }
 export function useLive(onNotice:(v:any)=>void) {

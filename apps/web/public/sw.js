@@ -6,7 +6,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   const html=await page.clone().text()
   await cache.put('/',page)
   const assets=[...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(m=>m[1])
-  await cache.addAll(['/icon.svg','/manifest.webmanifest',...assets])
+  await cache.addAll(['/icon.svg','/stadium.svg','/manifest.webmanifest',...assets])
   await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -18,7 +18,7 @@ self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return
   if(event.request.mode==='navigate'){
     event.respondWith(fetch(event.request).catch(()=>caches.match('/')))
-  }else if(url.pathname.startsWith('/assets/')||['/icon.svg','/manifest.webmanifest'].includes(url.pathname)){
+  }else if(url.pathname.startsWith('/assets/')||['/icon.svg','/stadium.svg','/manifest.webmanifest'].includes(url.pathname)){
     event.respondWith(caches.match(event.request).then(hit=>hit||fetch(event.request)))
   }
 })

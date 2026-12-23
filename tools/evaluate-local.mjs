@@ -131,6 +131,7 @@ try {
   const long=process.env.EVAL_SERIAL==='1'?null:runLong()
   if(process.env.EVAL_BROWSER!=='0'){
     await run('browser',['tools/browser-check.mjs',c],{EVAL_SCREENSHOT_DIR:out})
+    await run('presentation',['tools/presentation-check.mjs',c],{EVAL_SCREENSHOT_DIR:out})
     await run('responsive',['tools/design-interaction-check.mjs'],{AUDIT_URL:c})
     await run('voice-fixture',['tools/voice-browser-check.mjs',c])
     await run('push-fixture',['tools/push-browser-check.mjs',c])
