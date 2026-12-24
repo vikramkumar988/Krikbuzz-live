@@ -82,7 +82,7 @@ try {
   const provider=service('tools/provider-fixture.mjs',{FIXTURE_LISTEN_HOST:'127.0.0.1',FIXTURE_LISTEN_PORT:String(providerPort)})
   await ready('http://127.0.0.1:'+providerPort+'/health',provider)
   const common={DATABASE_URL:dbUrl.href,DB_POOL_MAX:'4',REDIS_URL:redisUrl||'',HOST:'127.0.0.1',NODE_ENV:'production',
-    TICK_MS:'2400',AI_ENABLED:'1',AI_PROVIDER:'compatible',AI_MODEL:'fixture',AI_API_KEY:'fixture-only',
+    TICK_MS:'',AI_ENABLED:'1',AI_PROVIDER:'compatible',AI_MODEL:'fixture',AI_API_KEY:'fixture-only',
     AI_BASE_URL:'http://127.0.0.1:'+providerPort+'/v1',VAPID_PUBLIC_KEY:'',VAPID_PRIVATE_KEY:'',VAPID_SUBJECT:''}
   const appA=service('dist/server/apps/server/main.js',{...common,PORT:String(aPort),INSTANCE_ID:'eval-a'})
   await ready(a+'/api/ready',appA)

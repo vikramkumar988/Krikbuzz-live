@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { pool, transaction } from './db.js'
 import { advance, generate, nextPrediction, points, type Delivery, type Match } from '../../packages/cricket/engine.js'
-export const tickMs = Number(process.env.TICK_MS || 2400)
+// Keep one second of scheduling headroom inside the three-second deadline.
+export const tickMs = Number(process.env.TICK_MS || 2000)
 // Only the writer can advance the sequence. Prepare the reducer result outside
 // the lock and let PostgreSQL reject a stale input before any side effect.
 type Source={latest_seq:number;state:Match;remaining:number}

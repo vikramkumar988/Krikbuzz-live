@@ -8,7 +8,7 @@ export type Ball = {
 }
 export type MatchView = ReturnType<typeof describeMatch>
 export type PublicState = MatchView & {balls:Ball[]; lines:Record<number,string>; origins?:Record<number,string>; summaries:Record<number,any>; aiEnabled:boolean}
-export type Recap = {from:number;to:number;count:number;runs:number;wickets:number;groups:{cycleId:number;innings:number;runs:number;wickets:number;count:number}[]}
+export type Recap = {from:number;to:number;count:number;runs:number;wickets:number;boundaries:number;legal:number;groups:{cycleId:number;innings:number;runs:number;wickets:number;count:number}[]}
 export const ballRuns = (b:Ball) => b.batRuns+b.extras.wide+b.extras.noBall
 export const label = (b:Ball) => b.wicket?'W':b.extras.wide?'Wd':b.extras.noBall?'Nb'+(b.batRuns?'+'+b.batRuns:''):String(b.batRuns)
 export function factualLine(b:Ball) {
@@ -60,6 +60,7 @@ export async function api<T=any>(path:string, body?:unknown, token?:string):Prom
 export function useLive(onNotice:(v:any)=>void) {
   const {useEffect,useState,useRef}=ReactHooks
   const [state,setState]=useState<PublicState|null>(null)
+  const [fresh,setFresh]=useState<number|null>(null)
   const [status,setStatus]=useState('Connecting')
   const [error,setError]=useState('')
   const [recap,setRecap]=useState<Recap|null>(null)
@@ -68,15 +69,21 @@ export function useLive(onNotice:(v:any)=>void) {
   useEffect(()=>{
     let active=true, socket:WebSocket|undefined, current:PublicState|undefined, away:number|undefined
     let retry:ReturnType<typeof setTimeout>|undefined, attempts=0
-    const commit=(s:PublicState)=>{current=s; if(active)setState(s); void save(s,away).catch(()=>{})}
+    const commit=(s:PublicState,checkpoint=true)=>{
+      current=s
+      if(!active||!checkpoint)return
+      setState(s)
+      void save(s,away).catch(()=>{})
+    }
     const markAway=()=>{
       if(!current)return
+      setState(current)
       away=beginRecovery(away,current.latestSeq)
       void save(current,away).catch(()=>{})
     }
     const makeRecap=async(from:number,to:number)=>{
       const groups:Recap['groups']=[]
-      let at=from-1, count=0,runs=0,wickets=0
+      let at=from-1, count=0,runs=0,wickets=0,boundaries=0,legal=0
       while (at<to && active) {
         const {balls}=await api<{balls:Ball[]}>('/matches/demo/history?since='+at+'&limit=200')
         if (!balls.length) throw Error('Incomplete recovery')
@@ -89,9 +96,11 @@ export function useLive(onNotice:(v:any)=>void) {
           }
           const n=ballRuns(b); g.runs+=n; g.wickets+=Number(b.wicket); g.count++
           runs+=n; wickets+=Number(b.wicket); count++; at=b.seq
+          boundaries+=Number(b.batRuns===4||b.batRuns===6)
+          legal+=Number(!b.extras.wide&&!b.extras.noBall)
         }
       }
-      if(active && at===to)setRecap({from,to,count,runs,wickets,groups})
+      if(active && at===to)setRecap({from,to,count,runs,wickets,groups,boundaries,legal})
     }
     const schedule=()=>{
       if (!active) return
@@ -112,6 +121,7 @@ export function useLive(onNotice:(v:any)=>void) {
         }
         const url=new URL('/ws',location.href); url.protocol=location.protocol==='https:'?'wss:':'ws:'
         url.searchParams.set('matchId','demo'); url.searchParams.set('since',String(current!.latestSeq))
+        let caughtUp=false,replayed=0
         socket=new WebSocket(url)
         socket.onopen=()=>{if(active){setStatus('Recovering');setError('');attempts=0}}
         socket.onmessage=({data})=>{
@@ -122,16 +132,22 @@ export function useLive(onNotice:(v:any)=>void) {
               const b=event as Ball
               if (b.seq<=current.latestSeq) return
               if (b.seq!==current.latestSeq+1) throw Error('Sequence gap')
+              if(caughtUp&&document.visibilityState==='visible')setFresh(b.seq)
               const input:Delivery={batRuns:b.batRuns,wide:!!b.extras.wide,noBall:!!b.extras.noBall,wicket:b.wicket}
               const m=advance(current.state,input).match
               const lines=Object.fromEntries(Object.entries(current.lines).filter(([n])=>Number(n)>b.seq-240))
               const origins=Object.fromEntries(Object.entries(current.origins??{}).filter(([n])=>Number(n)>b.seq-240))
-              commit({...current,...describeMatch(m,b.seq),lines,origins,balls:[...current.balls,b].slice(-240)})
-              setProgress(p=>p?{...p,at:Math.min(b.seq,p.through)}:null)
+              // Apply every ball in order. Publish the first replayed ball and batches,
+              // then flush the exact cursor at interruption or replay completion.
+              const checkpoint=caughtUp||++replayed===1||replayed%32===0
+              commit({...current,...describeMatch(m,b.seq),lines,origins,balls:[...current.balls,b].slice(-240)},checkpoint)
+              if(!caughtUp&&checkpoint)setProgress(p=>p?{...p,at:Math.min(b.seq,p.through)}:null)
             } else if(event.type==='replay_start') {
               if(away!==undefined&&event.through>away)setProgress({from:away,through:event.through,at:current.latestSeq})
             } else if (event.type==='replay_complete') {
               setProgress(null)
+              if(replayed)commit(current)
+              caughtUp=true
               setStatus('Live')
               void api<{ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot').then(snap=>{
                 if(!active||!current)return
@@ -162,13 +178,14 @@ export function useLive(onNotice:(v:any)=>void) {
         socket.onclose=()=>{
           if (!active) return
           setProgress(null)
+          setFresh(null)
           markAway()
           schedule()
         }
         socket.onerror=()=>socket?.close()
       } catch (e) { if(active){setError((e as Error).message);schedule()} }
     }
-    const offline=()=>{markAway();setStatus('Offline');socket?.close()}
+    const offline=()=>{setFresh(null);markAway();setStatus('Offline');socket?.close()}
     const online=()=>{clearTimeout(retry); if (!socket || socket.readyState===WebSocket.CLOSED) void connect()}
     window.addEventListener('offline',offline); window.addEventListener('online',online)
     void (async()=>{
@@ -177,7 +194,7 @@ export function useLive(onNotice:(v:any)=>void) {
     })()
     return ()=>{active=false;clearTimeout(retry);socket?.close();window.removeEventListener('offline',offline);window.removeEventListener('online',online)}
   },[])
-  return {state,status,error,recap,progress,clearRecap:()=>setRecap(null)}
+  return {state,status,error,recap,progress,fresh,clearRecap:()=>setRecap(null)}
 }
 // Keep the hook imports together for the connection lifecycle.
 import * as ReactHooks from 'react'
