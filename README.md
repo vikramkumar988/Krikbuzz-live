@@ -4,6 +4,15 @@ A simulated five-over cricket match centre with a durable live feed, reconnect r
 
 ## Watching the match
 
+| Where to look | What you can do |
+| --- | --- |
+| Players → Field map | Switch between Attack and Defend. Select an initial to learn the position, then open the player. The layout illustrates a right-handed striker. Only the bowler’s role comes from the simulation. |
+| Live score → Partnership | Open the animated split to see each batter’s contribution and extras since the last dismissal. |
+| Live score → Previous over | From over two, compare runs at the same number of legal balls. Tap a previous ball to replay it. |
+| Highlights → Timeline | Follow each innings in order. Replay a wicket, completed over, 25-run milestone or final result. Choose Previous to revisit the last match. |
+| Insights → Last report | See the Krikbuzz Player of the Match once a match has finished. Each batting run is worth one point and each wicket is worth 12. Equal leaders share the award. |
+| Predict → Your accuracy | Sign in to compare all settled predictions, this match or the last 10 settled picks. Exact hits count toward accuracy. Adjacent picks still earn 3 points. |
+
 Open **Players** or tap a team name to see the playing XI. Both teams sit side by side on wider screens. Use the team switcher on phones. Tap a name in the lineup or under the score for batting and bowling figures. If a recent delivery features that player as striker or bowler, the player panel links to its replay.
 
 After the sixth legal ball, the dashboard keeps all the deliveries and the over total visible until the next delivery arrives. Wides and no-balls get their own markers. Tap any filled circle to replay that ball. At an innings change, the strip identifies the side that just finished batting while the main score advances.

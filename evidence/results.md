@@ -1,5 +1,23 @@
 # Zero-cost evaluation
 
+## Six additions to the original match centre
+
+[Scenes, measurements and reproduction steps](match-details/README.md) cover the local build from `395ae9b`. The combined browser and delivery test is stored in `23f3148`. Performance timings are samples on one Windows machine.
+
+| Rubric ID | Scenario | Expected | Observed | Environment | Commit | Command | Artifact | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| M2, M4, engineering | Scoring, stands, awards, milestones, comparison and accuracy | Preserve scoring and cover extras, ties, resets and empty samples | 54 tests and the scoring oracle passed | Local Node | 395ae9b | `npm.cmd test`, `node tools/check-oracle.mjs` | [Tests](match-details/unit.txt), [oracle](match-details/oracle.txt) | Local pass |
+| M1–M6, engineering | API and browser regressions | No regression in earlier scenarios | 23 checks passed including three offline reloads | Disposable PostgreSQL, Redis, local provider, voice and push fixtures | 395ae9b | `node tools/evaluate-local.mjs` with quick mode | [Runs](match-details/runs.json) | Local pass |
+| M4 | Save and settle a prediction | Show saved points and accuracy after reloading | A 0–5 pick on 5 runs earned 10 points, 100% of one settled pick | Disposable local account and database | 395ae9b | `tools/fan-browser.mjs` via evaluator | [Signed-in browser](match-details/fan-browser.txt) | Local pass |
+| UX | Field and player links, partnership, over comparison, timeline and award | Public interactions work and private stats stay hidden for guests | 390 and 1440 px passed | Original app, Edge | 395ae9b | `node tools/match-details-check.mjs --original` | [Guest](match-details/original-details.txt) | Local pass |
+| M3 | Same 50-client baseline before and after | All 1,500 receipts within 1 s and no gap over 3 s | 46 ms max before, 40 ms after. Replay passed both times | Original app | bc1ad52, 395ae9b | `node krikbuzz/checks/live.mjs http://localhost:58080 50 30` | [Before](match-details/before-socket.txt), [after](match-details/after-socket.txt) | Local pass |
+| M3 | 50 clients while other test processes ran | 5,000 receipts within 1 s | 21 late, max 1,076 ms. Replay completed | Original app with concurrent independent test jobs | 395ae9b | `node krikbuzz/checks/live.mjs http://localhost:58080 50 100` | [Original output](match-details/mixed-failed.txt) | Failed |
+| M3 | 50 clients after Docker restart, app alone | Same delivery and replay requirements | 5,000 on time, max 73 ms, max gap 2,003 ms, replay passed | Original app | 395ae9b | `node krikbuzz/checks/live.mjs http://localhost:58080 50 100` | [Standalone](match-details/long-standalone.txt) | Local pass |
+| M3 | 50 clients with one Edge process | Same thresholds | All 5,000 on time, max 527 ms, max gap 2,890 ms, replay passed | Original app | 395ae9b | `node tools/match-performance.mjs` socket phase | [Socket receipt](match-details/long-browser.txt) | Local pass |
+| UX | All six features in controlled matches | Correct figures, team switching, replay and private history | All five widths passed. Pending and void picks excluded | Edge at 320, 390, 768, 1024, 1440 px | 395ae9b | `node tools/match-details-check.mjs` | [UI](match-details/fixture.txt) | Fixture only |
+| UX | Fresh browser, record to animation frame | Extra local target of ≤1 s | The first measured event took 1,377 ms with 50 clients and 1,985 ms alone | Windows Edge, 390 px | 23f3148 | `node tools/frame-timing-check.mjs` | [Mixed](match-details/frames-failed.json), [standalone](match-details/frames-standalone-failed.json) | Failed |
+| UX | Already-open browser | Same extra timing target, all 24 sequence numbers match | All 24 passed, max 737 ms. Cold startup remains open | Windows Edge, 390 px | 395ae9b app | `node tools/frame-timing-check.mjs --startup-control` | [Control](match-details/frames-control.txt) | Local pass |
+
 ## Playing XIs and over completion
 
 See the [browser evidence and screenshots](lineups/README.md). The original guest runs use the simulator on port 58080. The controlled run serves the compiled frontend with scripted match data.

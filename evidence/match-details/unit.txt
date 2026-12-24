@@ -1,0 +1,74 @@
+
+> krikbuzz-live@1.0.0 test
+> tsx --test tests/*.test.ts && node --test tests/azure-plan.test.mjs
+
+✔ provider fails closed and validates structured responses (167.5708ms)
+✔ factual fallback uses recorded outcomes (0.7383ms)
+✔ targeted abuse is rejected before the provider is called (3.1888ms)
+✔ extras, free hits, attribution and strike rotation (13.0342ms)
+✔ winning extra and all-out close immediately (4.6097ms)
+✔ recovery fixture preserves the pinned range through the next ball (8.2334ms)
+✔ prediction scoring boundaries and opening on an extra (4.2934ms)
+✔ 100 seeded simulations preserve player figures, strike, totals and replay (6567.7502ms)
+✔ late votes and earlier match totals cannot overwrite the current pulse (6.2422ms)
+✔ only a positive safe delivery number opens a shared replay (0.9922ms)
+✔ a score export uses the recorded extras, actors, match and frozen sequence (5.9584ms)
+✔ offline grammar covers the required questions and rejects unsupported instructions (21.1115ms)
+✔ compatible fixture rejects remote URLs and provider failures are explicit (175.9864ms)
+✔ Groq stays disabled until the free plan is explicitly verified (1.2566ms)
+✔ headlines use actual player attribution and ignore dots and ordinary extras (17.6843ms)
+✔ the score threshold is crossed once and resets at the innings break (5.4258ms)
+✔ chase and result headlines keep the closing delivery even when a cycle rolls over (32.1887ms)
+✔ reconnected and new tabs agree at a cursor, excluding superseded and future deliveries (31.7291ms)
+✔ a hat-trick needs three successive wickets from one bowler (5.5557ms)
+✔ a boundary crossing a team milestone keeps its no-ball attribution (3.1083ms)
+✔ history streams bounded batches through a fixed high-water mark (23.1663ms)
+✔ history refuses missing or reordered durable rows (2.0005ms)
+✔ a stand includes extras but no runs from the previous pair (13.0648ms)
+✔ compare completed overs by legal ball, separate innings, ignore later wides (17.8308ms)
+✔ prediction metrics exclude void and pending, count exact streaks newest first (1.288ms)
+✔ analysis accepts exact questions and declines unsupported qualifiers (10.6677ms)
+✔ commentary uses recorded players, outcome and only the corresponding score (4.0443ms)
+✔ moderation blocks directed insults and only accepts narrow fallback phrases (12.6599ms)
+✔ current partnership keeps stable player order and separates extras, even on a no-ball boundary (25.0425ms)
+✔ over comparison uses equal legal-ball counts, includes extras and stays on the last strip at rollover (30.8167ms)
+✔ award includes all-round contributions, recognises ties and omits zero-impact results (69.7243ms)
+✔ milestones combine events on one delivery, count crossings and reset at innings breaks (21.6698ms)
+✔ accuracy ranges ignore pending and void picks and preserve newest-first settled order (2.8566ms)
+✔ the sixth legal ball remains on screen until another delivery arrives (57.7511ms)
+✔ extras do not use a circle for a legal delivery and over totals survive a short history (10.9382ms)
+✔ last over stays attached to its own innings and match even on early endings (49.7944ms)
+✔ lineups use the correct batting and bowling innings for all 22 players (4.5277ms)
+✔ chase switches batting order and a new game clears player history (20.791ms)
+✔ production configuration rejects missing, local and mismatched credentials (44.321ms)
+✔ AI budget reserves atomically before a call and rejects exhausted limits (4.6771ms)
+✔ private Redis references are encoded without overriding an existing URL (1.6149ms)
+✔ recovery retains the original cursor through a second disconnect and reload (5.9877ms)
+✔ fresh visits and reconnects without new deliveries do not claim a recap (0.657ms)
+✔ replay handoff before-high (3.8527ms)
+✔ replay handoff after-high (0.5071ms)
+✔ replay handoff mid-read (0.5294ms)
+✔ replay handoff drain (0.3935ms)
+✔ replay handoff live (0.3429ms)
+✔ future cursor and missing durable rows fail closed (1.3828ms)
+✔ committed local deliveries never jump a gap or duplicate a racing poll (15.8674ms)
+✔ a committed delivery is serialized once for 50 active sockets (1.8553ms)
+ℹ tests 51
+ℹ suites 0
+ℹ pass 51
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7302.2194
+✔ 42-day estimate includes traffic and contingency without double counting (3.326ms)
+✔ parameter checks reject placeholders and public SSH ranges (19.3854ms)
+✔ template keeps data services private and limits inbound ports (4.5177ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 235.7741

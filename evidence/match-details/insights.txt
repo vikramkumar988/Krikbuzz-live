@@ -1,0 +1,5 @@
+PASS local UI fixture 390 chart, replay controls, report, player, personal rank, language, evidence, cheer, simulated speech
+PASS local UI fixture 1440 chart, replay controls, report, player, personal rank, language, evidence, cheer, simulated speech
+PASS local UI fixture 320 chart, replay controls, report, player, personal rank, language, evidence, cheer, simulated speech
+PASS local UI fixture 768 chart, replay controls, report, player, personal rank, language, evidence, cheer, simulated speech
+PASS local UI fixture 1024 chart, replay controls, report, player, personal rank, language, evidence, cheer, simulated speech

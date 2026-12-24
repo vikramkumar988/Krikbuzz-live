@@ -1,5 +1,14 @@
 # Decisions
 
+## Field map, partnerships, over comparison, timeline, awards and accuracy
+
+- The field diagram is a teaching aid. It uses both real simulator rosters and follows the current bowler. Attack and Defend are two examples for a right-handed batter. The other positions, keeper assignment and batter orientation are illustrative. No position or shot coordinates enter the recorded match or AI answers.
+- The live partnership starts at zero after a wicket. It splits batting runs and extras and counts legal balls. Changes of strike keep the two colours stable. A partial history without the start of the stand has no displayed total.
+- Compare the displayed over with its predecessor from the same match and innings. Use the current total, including extras, against the prior total immediately after the same legal ball. Before the first legal ball show the previous row and wait for the comparison. Keep the completed row until the next delivery. Incomplete prior history suppresses the comparison.
+- Build the timeline only while open. It reuses the bounded match-history reader in Insights. Separate team, individual and stand milestones at multiples of 25 suit five-over games. Extra runs count toward team and pair milestones. Multiple events on one delivery share a single replay link.
+- The Krikbuzz award is an app convention for the last completed match. One batting run scores one point. A wicket scores 12 to give bowling a meaningful weight in a five-over game. No winner bonus or arbitrary tie-break. Equal leaders with a positive score share it. A wicket or the highest scoring shot links back to evidence. This is independent of the fan leaderboard.
+- The authenticated prediction endpoint returns newest first. Accuracy is exact hits divided by settled picks with points. Last 10 means the ten most recent such picks across matches. Show no percentage for an empty sample. History is separate and includes pending and void picks. Render its rows on demand in groups of ten. Keep personal data in memory and ignore stale refreshes after account changes.
+
 ## Playing XIs, the last delivery and light mode
 
 The server advances the next over when the sixth legal ball is recorded. Using that new number for the circles immediately hid the sixth ball. The dashboard now selects the last delivery's match, innings and over. It keeps the completed row until a new delivery arrives, with no timer or scoring change. The score, current bowler and prediction window continue to follow the live match. A chase or all-out can close the row early. Extras get their own markers. An ellipsis flags truncated history and the innings record supplies the full over total.

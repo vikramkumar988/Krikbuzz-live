@@ -6,7 +6,10 @@ Azure deployment is paused. Cloud validation and public tests remain pending. Se
 | --- | --- | --- |
 | M1 authentication and roles | API contract and isolation checks | Local pass |
 | M2 cricket scoring and persistent history | Engine, independent oracle, domain and recovery checks | Local pass |
-| M3 WebSocket replay, reconnection and 50 clients | [Original app](evidence/phase56/original-live-50x100.txt), [mixed workload](evidence/phase56/live-50x100.txt), [saved intervals](evidence/phase56/original-check-ready.txt) | All three final 5,000-receipt samples passed, including [separate Edge starts](evidence/phase56/standalone-live-50x100.txt). [Earlier timing failures](evidence/phase56/cold-live-50x100.txt) remain recorded. Public test pending |
+| M3 WebSocket replay, reconnection and 50 clients | [Standalone](evidence/match-details/long-standalone.txt), [shared Edge](evidence/match-details/long-browser.txt), [concurrent test processes](evidence/match-details/mixed-failed.txt) | Both retests passed 5,000 receipts each. Earlier mixed run had 21 late. Public test pending |
+| Local browser speed | [Full timing record](evidence/match-details/README.md) | Fresh Edge exceeded the extra one-second frame check. Already-open Edge passed 24 deliveries |
+| Field map, partnership, previous over, timeline and award | [Live guest](evidence/match-details/guest.txt), [five controlled widths](evidence/match-details/fixture.txt) and [tests](evidence/match-details/unit.txt) | Local pass. Field positions are illustrative |
+| Personal prediction accuracy | [Real local settlement](evidence/match-details/fan-browser.txt), [controlled filters and history](evidence/match-details/fixture.txt) | Authenticated settlement and reload passed. Filters, pagination and sign-out passed with fixtures |
 | M4 predictions and scoring | Domain and concurrent contract checks | Local pass |
 | M5 chat, rate limit and moderation | Fixture, quota, fallback and [live Groq check](evidence/zero-cost/live-groq.json) | Local and one live moderation sample passed |
 | M6 grounded Ask, commentary and summaries | Database fallback, validated provider, shared cache and [live Groq check](evidence/zero-cost/live-groq.json) | Three Ask suggestions, cached commentary and one live summary passed; fresh LLM per ball exceeds free quota |

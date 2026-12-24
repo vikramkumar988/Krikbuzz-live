@@ -1,8 +1,14 @@
 # Project status
 
-## Playing XIs, sixth delivery and light theme
+## Field map, awards, over comparison, partnerships, timeline and prediction accuracy
 
-Open [Krikbuzz Live](http://localhost:58080/) and refresh once if the existing tab still shows the old controls. Tap **Players**, a team name or a live player. The completed over stays in view until the next delivery. The two local frontends use build `04fd0b6` with the same backend, database and migration 007. Rebuild from source before recreating the containers. Azure remains paused.
+Open the [original local app](http://localhost:58080/) and refresh once. Both running frontends served application build `395ae9b`. The [feature guide, screenshots and test evidence](evidence/match-details/README.md) include 54 automated tests, 23 regression checks and a real settled prediction on a disposable account. Rebuild from source if recreating the containers. No cloud resources were created. Azure stays paused.
+
+The 50-client, 100-ball probes passed [alone](evidence/match-details/long-standalone.txt) and [with one Edge process](evidence/match-details/long-browser.txt). An [earlier run with other test processes](evidence/match-details/mixed-failed.txt) had 21 late receipts. A fresh Edge process also showed [startup frame delays](evidence/match-details/frames-standalone-failed.json). In an [already-open browser](evidence/match-details/frames-control.txt) the 24-frame check passed. Keep the tab open ahead of the demo. Cold-start and public performance remain unverified for judging hardware.
+
+## Earlier playing XIs, sixth delivery and light theme
+
+Build `04fd0b6` introduced the two playing XIs, a new light theme and a completed over that stays in view until the next delivery.
 
 [Verification and screenshots](evidence/lineups/README.md) cover both XIs, player figures, the light theme, extras and over transitions. The [23 local regression checks](evidence/lineups/runs.json) on `b912e5a` passed. The final player wording and reload assertions were checked with a fresh build, 49 tests, the scoring oracle and browser tests.
 

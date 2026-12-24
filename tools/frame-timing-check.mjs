@@ -5,6 +5,27 @@ import { openBrowser } from './browser-session.mjs'
 const browser=await openBrowser()
 try{
   const page=await browser.newPage({viewport:{width:390,height:844},colorScheme:'dark',reducedMotion:'no-preference'})
+  // Optional control: measure the new browser on the tiny health response first.
+  // Still sample from the first live delivery and retain the normal threshold.
+  if(process.argv.includes('--startup-control')){
+    const response=await page.goto('http://localhost:58080/api/health')
+    assert.deepEqual(await response.json(),{status:'ok'})
+    const control=await page.evaluate(()=>new Promise(resolve=>{
+      let last=performance.now()
+      const start=last, gaps=[]
+      function tick(){
+        const now=performance.now()
+        gaps.push(Math.round(now-last))
+        last=now
+        if(now-start<10000)requestAnimationFrame(tick)
+        else resolve({path:location.pathname,visibility:document.visibilityState,
+          elapsedMs:Math.round(now-start),frames:gaps.length,maxGapMs:Math.max(...gaps),
+          gapsOver100Ms:gaps.filter(n=>n>100)})
+      }
+      requestAnimationFrame(tick)
+    }))
+    console.log(JSON.stringify({control}))
+  }
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('request',r=>{if(r.method()!=='GET')errors.push('Unexpected '+r.method())})

@@ -1,0 +1,14 @@
+
+> krikbuzz-live@1.0.0 build
+> tsc -p tsconfig.web.json && vite build && tsc -p tsconfig.server.json
+
+vite v8.4.5 building client environment for production...
+transforming...
+✓ 40 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/web/index.html                   1.12 kB │ gzip:   0.61 kB
+dist/web/assets/index-D3J4t3Ks.css   70.60 kB │ gzip:  16.07 kB
+dist/web/assets/index-BKCrygJ6.js   332.61 kB │ gzip: 103.70 kB
+
+✓ built in 603ms

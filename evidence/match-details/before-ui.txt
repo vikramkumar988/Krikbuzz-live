@@ -1,0 +1,3 @@
+Live sixth balls shown [{"seq":54823,"over":5,"label":"1"},{"seq":54830,"over":1,"label":"2"}]
+{"origin":"http://localhost:58080","width":390,"first":54820,"last":54831,"effect":"broadcast six","recordToAnimationFrameMs":[45,26,21,48,38,28,22,35,32,33,25,23],"maxMs":48}
+PASS 12 consecutive live scores and over positions matched native WebSocket deliveries in the original app.
