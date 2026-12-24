@@ -1,6 +1,6 @@
 // Delivers synthetic push events through Chromium's service-worker protocol.
 // This checks the worker and deduplication without contacting a push service.
-import { openBrowser } from './browser-session.mjs'
+import { openBrowser, waitForBrowserState } from './browser-session.mjs'
 import assert from 'node:assert/strict'
 const browser=await openBrowser()
 const context=await browser.newContext({permissions:['notifications']})
@@ -33,7 +33,7 @@ try {
       registrationId:registrations.get(scope),data:JSON.stringify({seq,body:'Synthetic wicket '+seq})})
   }
   await push(101)
-  await page.waitForFunction(async()=>((await (await navigator.serviceWorker.ready).getNotifications()).some(n=>n.tag==='demo-101')))
+  await waitForBrowserState(page,async()=>(await (await navigator.serviceWorker.ready).getNotifications()).some(n=>n.tag==='demo-101'),'notification 101')
   // Count service-worker display calls because OS notification lists can lag.
   await page.evaluate(async()=>{for(const n of await (await navigator.serviceWorker.ready).getNotifications())n.close()})
   await push(101);await push(100)
@@ -42,7 +42,7 @@ try {
   assert.equal(await worker.evaluate(()=>globalThis.__pushEvents),3)
   assert.equal(await worker.evaluate(()=>globalThis.__showCalls),1)
   await push(102)
-  await page.waitForFunction(async()=>((await (await navigator.serviceWorker.ready).getNotifications()).some(n=>n.tag==='demo-102')))
+  await waitForBrowserState(page,async()=>(await (await navigator.serviceWorker.ready).getNotifications()).some(n=>n.tag==='demo-102'),'notification 102')
   assert.equal(await worker.evaluate(()=>globalThis.__showCalls),2)
   console.log('PASS synthetic browser push events, duplicate and stale suppression. No external push delivery tested.')
 } finally {await browser.close()}

@@ -1,4 +1,4 @@
-import { openBrowser } from './browser-session.mjs'
+import { openBrowser, waitForBrowserState } from './browser-session.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 const browser=await openBrowser()
@@ -46,7 +46,7 @@ try {
   await b.evaluate(()=>navigator.serviceWorker.ready)
   await b.getByRole('button',{name:'Switch to dark mode'}).click()
   await b.waitForFunction(()=>document.documentElement.dataset.theme==='dark')
-  await b.waitForFunction(async()=>!!(await caches.match('/stadium.svg')))
+  await waitForBrowserState(b,async()=>!!(await caches.match('/stadium.svg')),'cached stadium')
   await phone.setOffline(true)
   await b.getByText('Offline',{exact:true}).first().waitFor()
   await b.reload({waitUntil:'domcontentloaded'})
