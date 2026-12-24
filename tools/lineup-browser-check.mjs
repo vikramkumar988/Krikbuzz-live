@@ -73,6 +73,14 @@ async function check(width){
       assert.equal(await page.locator('.score-unit strong').innerText(),'1.0')
       await fit()
       await shot('light')
+      if(width===390){
+        await page.reload()
+        await page.locator('.connection.online').waitFor()
+        await page.locator('.over-heading.complete [data-seq="8"]').waitFor()
+        assert.deepEqual(await chips.allTextContents(),['4','0','2','0','1','Wd','Nb+4','6'])
+        assert.equal(await left.count(),0)
+        console.log('PASS completed over restored from snapshot after reload at 390')
+      }
       await chips.last().click()
       await page.locator('.historical-detail').filter({hasText:'As of #8'}).waitFor()
       await page.getByRole('button',{name:'Return to live'}).click()
@@ -103,6 +111,7 @@ async function check(width){
     await opened.waitFor()
     if(!original)assert.equal(await opened.locator('.xi-name b').innerText(),name)
     await page.locator('.xi-detail').waitFor()
+    if(!original)assert.match(await page.locator('.xi-detail').innerText(),/0 runs · 0 balls · 0 fours · 0 sixes/)
     await fit()
     await page.keyboard.press('Enter')
     assert.equal(await page.locator('.xi-detail').count(),0)
@@ -111,6 +120,7 @@ async function check(width){
     if(!original){
       assert.equal(await opened.locator('.xi-name b').innerText(),'Kabir Dey')
       assert.match(await page.locator('.xi-detail').innerText(),/1\/0 \(0.1\)/)
+      assert.match(await page.locator('.xi-detail').innerText(),/1 wicket · 0 runs · Economy 0\.00/)
       await page.locator('.xi-replay').click()
       await page.locator('.historical-detail').filter({hasText:'As of #9'}).waitFor()
       await page.getByRole('button',{name:'Return to live'}).click()

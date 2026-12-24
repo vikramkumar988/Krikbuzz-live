@@ -3,6 +3,10 @@ import { lineupFor, type PlayerTarget } from './match-view'
 import { Icon, TeamBadge } from './match-display'
 import { type Ball, type PublicState, factualLine } from './live'
 
+function count(n:number,unit:string){
+  return n+' '+unit+(n===1?'':unit==='six'?'es':'s')
+}
+
 function Shirt({name}:{name:string}){
   const initials=name.split(' ').map(n=>n[0]).join('')
   return <svg viewBox="0 0 48 46" className="kit" aria-hidden="true">
@@ -39,10 +43,10 @@ export function Lineups({state:s,target,select,inspect}:{
             </button>
             {expanded&&<div id={id+'-info'} className="xi-detail">
               <div className="xi-metrics"><b>Batting</b><span>{p.status}</span></div>
-              {bat&&p.battingLine&&<p>{bat.runs} runs · {bat.balls} balls · {bat.fours} fours · {bat.sixes} sixes
+              {bat&&p.battingLine&&<p>{count(bat.runs,'run')} · {count(bat.balls,'ball')} · {count(bat.fours,'four')} · {count(bat.sixes,'six')}
                 <br/>Strike rate {bat.balls?(bat.runs*100/bat.balls).toFixed(2):'—'}</p>}
               <div className="xi-metrics"><b>Bowling</b><span>{p.bowlingLine??'Has not bowled'}</span></div>
-              {bowl&&p.bowlingLine&&<p>{bowl.wickets} wickets · {bowl.runs} runs · Economy {bowl.legal?(bowl.runs*6/bowl.legal).toFixed(2):'—'}</p>}
+              {bowl&&p.bowlingLine&&<p>{count(bowl.wickets,'wicket')} · {count(bowl.runs,'run')} · Economy {bowl.legal?(bowl.runs*6/bowl.legal).toFixed(2):'—'}</p>}
               {p.recent&&<button className="xi-replay" onClick={()=>inspect(p.recent!)}>
                 <span>Replay #{p.recent.seq}<small>{factualLine(p.recent)}</small></span><Icon name="right" size={16}/></button>}
             </div>}
