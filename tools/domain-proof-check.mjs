@@ -220,6 +220,18 @@ try {
   }
   // No WebSocket clients connect to this private process or database.
   await stop(api.child)
+  // The same due time can wake several replicas. Only one transition can commit.
+  await pool.query("UPDATE matches SET next_due_at=clock_timestamp() WHERE id='demo'")
+  const beforeRace=(await db.getMatch('demo')).latest_seq
+  const simultaneous=await Promise.all(Array.from({length:8},()=>writeBall()))
+  assert.equal(simultaneous.filter(Boolean).length,1)
+  const forced=await Promise.all(Array.from({length:6},()=>writeBall(true)))
+  assert.deepEqual(forced.map(b=>b.seq).sort((a,b)=>a-b),Array.from({length:6},(_,i)=>beforeRace+i+2))
+  const afterRace=await db.readBalls('demo',beforeRace,beforeRace+7)
+  assert.deepEqual(afterRace,[...simultaneous.filter(Boolean),...forced].sort((a,b)=>a.seq-b.seq))
+  const queued=await pool.query("SELECT payload FROM jobs WHERE kind='commentary' AND seq>$1 ORDER BY seq",[beforeRace])
+  assert.deepEqual(queued.rows.map(r=>r.payload),afterRace)
+  console.log('PASS eight concurrent due checks, six intentional simulations, identical durable and worker payloads')
   const idleEnv={DATABASE_URL:dbUrl.href,REDIS_URL:'',PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',
     TICK_ENABLED:'1',TICK_MS:'2400',WORKER_ENABLED:'0',AI_ENABLED:'0'}
   let idle=start('dist/server/apps/server/main.js',idleEnv)

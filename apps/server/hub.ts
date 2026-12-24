@@ -6,8 +6,11 @@ import { getMatch, pool, readBalls } from './db.js'
 
 export type Peer = {socket:WebSocket; cursor:number; buffering:boolean; pending:Map<number,any>}
 export function send(socket: WebSocket, value: unknown): Promise<void> {
+  return sendFrame(socket,JSON.stringify(value))
+}
+function sendFrame(socket:WebSocket,data:string):Promise<void>{
   if (socket.readyState !== 1 || socket.bufferedAmount > 1_048_576) { socket.close(1013,'Reconnect to recover'); return Promise.reject(Error('Slow or closed socket')) }
-  return new Promise((resolve,reject)=>socket.send(JSON.stringify(value), e=>e?reject(e):resolve()))
+  return new Promise((resolve,reject)=>socket.send(data, e=>e?reject(e):resolve()))
 }
 export class Hub {
   instance=process.env.INSTANCE_ID||hostname()+'-'+randomUUID().slice(0,8)
@@ -31,7 +34,9 @@ export class Hub {
       this.metricTimer=setInterval(()=>void this.publishMetrics(),5000)
       void this.publishMetrics()
     }
-    this.timer = setInterval(()=>void this.poll(),100)
+    // Redis notifications normally wake the hub immediately. The shared
+    // database poll also repairs the final event after a lost publication.
+    this.timer = setInterval(()=>void this.poll(),200)
   }
   async publishMetrics() {
     if(!this.pub)return
@@ -66,7 +71,9 @@ export class Hub {
   acceptCommitted(ball:{seq:number}) {
     if(ball.seq!==this.last+1)return false
     this.last=ball.seq
-    for(const peer of this.peers)offerPeer(peer,ball)
+    const frame=JSON.stringify(ball)
+    const transmit=(socket:WebSocket)=>sendFrame(socket,frame)
+    for(const peer of this.peers)offerPeer(peer,ball,transmit)
     return true
   }
   async poll() {
@@ -89,7 +96,8 @@ export class Hub {
           continue
         }
         this.notice=row.id
-        for (const p of this.peers) if (!p.buffering) void send(p.socket,row.payload).catch(()=>p.socket.close())
+        const frame=JSON.stringify(row.payload)
+        for (const p of this.peers) if (!p.buffering) void sendFrame(p.socket,frame).catch(()=>p.socket.close())
       }
     } catch (e) { console.error('Hub reconciliation failed', (e as Error).message) } finally { this.busy=false }
   }

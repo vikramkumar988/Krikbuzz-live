@@ -9,7 +9,7 @@ import { Readable } from 'node:stream'
 import { migrate, pool, getMatch, readBalls, transaction } from './db.js'
 import { HttpError, signup, login, requireUser, admitChat } from './auth.js'
 import { Hub } from './hub.js'
-import { writeBall, predict } from './writer.js'
+import { writeBall, scheduledBall, predict } from './writer.js'
 import { aiEnabled, moderate, ask, workOne, notice } from './ai.js'
 import { providerHealth } from './provider.js'
 import { pushEnabled, subscribe, unsubscribe, workPush } from './push.js'
@@ -231,21 +231,17 @@ if (production) app.get('/*',async (req,reply)=>{
   return reply.sendFile('index.html')
 })
 await hub.start()
-let ticking=false,checkAfter=0
-const tick=setInterval(async()=>{
-  const start=performance.now()
-  if (ticking || process.env.TICK_ENABLED==='0'||start<checkAfter) return
-  ticking=true
+let tick:NodeJS.Timeout|undefined
+async function runTick(){
+  if(process.env.TICK_ENABLED==='0'||closing)return
+  let retry=20
   try {
-    // Read the database deadline without opening an idle writer transaction.
-    // writeBall rechecks it under lock even when two replicas wake together.
-    const {rows:[clock]}=await pool.query("SELECT extract(epoch FROM next_due_at-clock_timestamp())*1000 AS remaining FROM matches WHERE id='demo'")
-    const remaining=Number(clock.remaining)
-    if(remaining>0){checkAfter=start+Math.min(remaining,1000);return}
-    const ball=await writeBall()
-    if(ball)await hub.notify(ball)
-  } catch(e) { console.error('Tick failed',(e as Error).message) } finally { ticking=false }
-},100)
+    const ball=await scheduledBall()
+    // Publishing to Redis must not hold up the next deadline.
+    if(ball)void hub.notify(ball)
+  } catch(e) { retry=250;console.error('Tick failed',(e as Error).message) }
+  if(!closing)tick=setTimeout(runTick,retry)
+}
 const concurrency=Math.max(1,Math.min(8,Number(process.env.AI_WORKER_CONCURRENCY)||6))
 let working=0,claiming=false,closing=false
 function fillWorkers(){
@@ -262,6 +258,7 @@ function fillWorkers(){
     })
 }
 const workers=setInterval(fillWorkers,500)
+void runTick()
 let pushing=false
 const pushWorker=setInterval(async()=>{
   if (pushing || process.env.WORKER_ENABLED==='0' || !pushEnabled()) return
@@ -269,7 +266,7 @@ const pushWorker=setInterval(async()=>{
   try { await workPush() } catch(e) { console.error('Push worker failed',(e as Error).message) } finally { pushing=false }
 },500)
 app.addHook('onClose',async()=>{
-  closing=true;clearInterval(tick);clearInterval(workers);clearInterval(pushWorker)
+  closing=true;clearTimeout(tick);clearInterval(workers);clearInterval(pushWorker)
   await hub.close();await pool.end()
 })
 for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal,()=>void app.close().then(()=>process.exit(0)))

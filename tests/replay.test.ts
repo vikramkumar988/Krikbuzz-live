@@ -60,3 +60,16 @@ test('committed local deliveries never jump a gap or duplicate a racing poll',()
   assert.deepEqual([...waiting.pending.keys()],[42,43])
   assert.equal(hub.last,43)
 })
+test('a committed delivery is serialized once for 50 active sockets',()=>{
+  const hub=new Hub(),frames:string[]=[]
+  for(let i=0;i<50;i++){
+    const socket={readyState:1,bufferedAmount:0,send:(text:string,done:()=>void)=>{frames.push(text);done()}}
+    hub.peers.add({socket:socket as unknown as Peer['socket'],cursor:0,buffering:false,pending:new Map()})
+  }
+  let encodings=0
+  const delivery={seq:1,toJSON:()=>{encodings++;return {type:'ball',seq:1}}}
+  assert.equal(hub.acceptCommitted(delivery),true)
+  assert.equal(encodings,1)
+  assert.equal(frames.length,50)
+  assert.ok(frames.every(frame=>frame==='{"type":"ball","seq":1}'))
+})
