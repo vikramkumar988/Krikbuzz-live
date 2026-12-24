@@ -2,7 +2,7 @@ import { bowlerIndex, overs, type Innings } from '../../../packages/cricket/engi
 import type { PublicState } from './live'
 
 type Snapshot=Pick<PublicState,'state'|'teams'|'battingTeam'|'bowlingTeam'|'cycleId'|'innings'|'balls'|'over'>
-export type PlayerTarget={team:string;player?:string}
+export type PlayerTarget={team:string;player?:string;field?:boolean}
 
 // The scoreboard's next bowler and the prediction window advance immediately.
 // The strip describes the last delivery, including a final ball that switched innings.
@@ -18,6 +18,7 @@ export function deliveryStrip(s:Snapshot){
   const count=legal-(over-1)*6
   const complete=!!last&&(last.inningsDone||count===6)
   return {
+    previousCount:inning?.overEvents[over-1]??0,
     events,over,complete,remaining:complete?0:6-count,
     runs:inning?.overRuns[over]??0,
     closedTeam:changed?last.battingTeam:null,

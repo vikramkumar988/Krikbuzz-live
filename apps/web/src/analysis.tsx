@@ -1,50 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { api, factualLine, label, type Ball, type PublicState } from './live'
+import { useCycle } from './use-cycle'
+import { matchAward, wicketValue } from './match-extras'
+import React, { useState } from 'react'
+import { factualLine, label, type Ball, type PublicState } from './live'
 import { boundary, oversOf, partnership, playersOf, totals } from '../../../packages/cricket/insights'
-import { overs, type Innings } from '../../../packages/cricket/engine'
+import { overs } from '../../../packages/cricket/engine'
 import { chip, Icon } from './match-display'
 
 type Inspect=(ball:Ball)=>void
-const deliveries=(s?:Innings|null)=>s?Object.values(s.overEvents).reduce((a,v)=>a+v,0):0
 const score=(b:Ball)=>b.battingTeam+' '+b.scoreAfter.runs+'/'+b.scoreAfter.wickets
 const rate=(n:number|null)=>n==null?'—':n.toFixed(2)
 const position=(b:Ball)=>b.scoreAfter.legal
-
-// A snapshot can begin partway through an innings. Only request the missing
-// prefix of the selected match, stopping at the pinned boundary.
-function useCycle(state:PublicState,previous:boolean){
-  const match=state.state, result=match.lastResult
-  const cycle=previous&&result?result.cycleId:match.cycleId
-  const currentSize=deliveries(match.first)+deliveries(match.current)
-  const count=previous&&result?deliveries(result.first)+deliveries(result.innings):currentSize
-  const end=state.latestSeq-(previous?currentSize:0), start=end-count+1
-  const local=useMemo(()=>state.balls.filter(b=>b.cycleId===cycle&&b.seq>=start&&b.seq<=end),[state.balls,cycle,start,end])
-  const through=(local[0]?.seq??end+1)-1
-  const [prefix,setPrefix]=useState<Ball[]>([]), [failed,setFailed]=useState(false),[retry,setRetry]=useState(0)
-  useEffect(()=>{
-    setFailed(false)
-    if(through<start)return
-    let active=true
-    async function load(){
-      const list:Ball[]=[]
-      let cursor=start-1
-      while(active&&cursor<through){
-        const {balls}=await api<{balls:Ball[]}>('/matches/demo/history?since='+cursor+'&limit='+Math.min(200,through-cursor))
-        if(!balls.length)throw Error()
-        for(const b of balls){
-          if(b.cycleId!==cycle||b.seq!==cursor+1||b.seq>through)throw Error()
-          list.push(b);cursor++
-        }
-      }
-      if(active)setPrefix(list)
-    }
-    void load().catch(()=>{if(active)setFailed(true)})
-    return ()=>{active=false}
-  },[cycle,start,through,retry])
-  const rows=useMemo(()=>[...prefix.filter(b=>b.cycleId===cycle&&b.seq>=start&&b.seq<=through),...local],[cycle,start,through,prefix,local])
-  const full=rows.length===count&&rows.every((b,i)=>b.seq===start+i)
-  return {rows,cycle,full,failed,retry:()=>setRetry(n=>n+1)}
-}
 
 function Curve({rows,inspect}:{rows:Ball[];inspect:Inspect}){
   const innings=[1,2].map(n=>rows.filter(b=>b.innings===n))
@@ -131,6 +96,7 @@ function Report({rows,result,inspect,share}:{rows:Ball[];result:string;inspect:I
   const high=Math.max(...overs.map(o=>o.total))
   const best=overs.filter(o=>o.total===high)
   const players=playersOf(rows)
+  const winners=matchAward(players)
   const top=Math.max(...players.map(p=>p.bat)), wickets=Math.max(...players.map(p=>p.bowling.wickets))
   const leaders=players.filter(p=>p.bat===top&&p.faced.length).map(p=>p.name).join(' & ')
   const bowlers=players.filter(p=>p.bowling.wickets===wickets).map(p=>p.name).join(' & ')
@@ -147,6 +113,15 @@ function Report({rows,result,inspect,share}:{rows:Ball[];result:string;inspect:I
       return <div key={i}><b>{score(end)}</b> <small>{end.scoreAfter.overs} ov</small>
         <span>{s.fours} fours · {s.sixes} sixes · {s.extras} extras</span></div>
     })}</div>
+    <section className="match-award" aria-label="Player of the Match">
+      <div><Icon name="trophy" size={19}/>Player of the Match{winners.length>1?' · Shared':''}</div>
+      {winners.length?winners.map(p=><button key={p.name} onClick={()=>inspect(p.best)}>
+        <span><b>{p.name} · {p.faced[0]?.battingTeam??p.bowled[0].bowlingTeam}</b>
+          <small>{p.bat} {p.bat===1?'run':'runs'} · {p.bowling.wickets} {p.bowling.wickets===1?'wicket':'wickets'} · {p.impact} pts</small>
+        </span><span>Replay #{p.best.seq} →</span>
+      </button>):<p>No batting runs or wickets to rank.</p>}
+      <small>Krikbuzz pick · 1 point per batting run and {wicketValue} per wicket. Top scores share the award.</small>
+    </section>
     <dl className="report-stats">
       <div><dt>Top score</dt><dd>{leaders} ({top})</dd></div>
       <div><dt>Most wickets</dt><dd>{wickets?bowlers+' ('+wickets+')':'No wickets fell.'}</dd></div>

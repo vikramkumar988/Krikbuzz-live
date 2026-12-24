@@ -3,6 +3,8 @@ import { type Ball, type PublicState, factualLine, label } from './live'
 import { type Highlight, highlightWindow } from './highlights'
 import { bowlerIndex, overs } from '../../../packages/cricket/engine'
 
+import { Timeline } from './timeline'
+import { ScoreExtras } from './score-extras'
 import { deliveryStrip } from './match-view'
 
 const icons:Record<string,React.ReactNode> = {
@@ -117,6 +119,7 @@ export function ScorePanel({state:s,status,onPredict,audio,effect,fresh,openPlay
       </div>
       <div className="commentary-row"><div className="latest-call"><Icon name="live" size={17}/>{last?<><span>Last ball</span> {last.cycleId!==s.cycleId||last.innings!==s.innings?'Previous innings · ':''}{s.lines[last.seq]||factualLine(last)}</>:'Waiting for the first delivery'}</div>{audio}</div>
     </div>
+    <ScoreExtras state={s} strip={strip} inspect={inspect}/>
     <button className="mobile-predict" onClick={onPredict}>Predict next over <Icon name="arrow" size={16}/></button>
   </section>
 }
@@ -155,10 +158,11 @@ export function HighlightList({state,stories,inspect,inspectSource}:{state:Publi
       <summary>{r.source==='model'?'AI highlights':'Innings recap'} · Match {r.cycleId} · Innings {r.innings} · {r.score?.runs}/{r.score?.wickets}</summary>
       {r.highlights?.map((h:{id:string;seq:number;text:string})=><button className="feed-row" key={h.id} onClick={()=>void inspectSource(h.seq,Number(seq))}><span className="feed-copy">{h.text}</span><span className="feed-score">#{h.seq}</span></button>)}
     </details>)}
-    <div className="filter-heading"><h2>Key moments</h2><small>{state.balls.length?'Last '+Math.min(highlightWindow,state.balls.length)+(state.balls.length===1?' delivery':' deliveries'):'Waiting for play'}</small></div>
+    <div className="filter-heading"><h2>Key moments</h2><small>{filter==='Timeline'?'Match timeline':state.balls.length?'Last '+Math.min(highlightWindow,state.balls.length)+(state.balls.length===1?' delivery':' deliveries'):'Waiting for play'}</small></div>
     <div className="filters" role="group" aria-label="Filter highlights">
-      {['All','Wickets','Boundaries'].map(f=><button key={f} aria-pressed={f===filter} onClick={()=>setFilter(f)}>{f}</button>)}
+      {['All','Wickets','Boundaries','Timeline'].map(f=><button key={f} aria-pressed={f===filter} onClick={()=>setFilter(f)}>{f}</button>)}
     </div>
+    {filter==='Timeline'?<Timeline state={state} inspect={inspect}/>:<>
     {rows.map(({ball:b,title,kind,headline})=><button className={'moment '+kind} data-seq={b.seq} key={b.seq} onClick={()=>inspect(b)}>
       <span className="moment-time">{b.scoreAfter.overs}<small>ov</small></span>
       <span className="moment-copy"><small>{title} · Match {b.cycleId} · Inn {b.innings} · #{b.seq}</small><strong>{headline}</strong>
@@ -166,5 +170,6 @@ export function HighlightList({state,stories,inspect,inspectSource}:{state:Publi
       <span className="feed-score">{b.battingTeam}<small>{b.scoreAfter.runs}/{b.scoreAfter.wickets}</small></span><Icon name="right" size={16}/>
     </button>)}
     {!rows.length&&<p className="empty-copy">No {filter==='All'?'key moments':filter.toLowerCase()} in these deliveries yet.</p>}
+    </>}
   </div>
 }

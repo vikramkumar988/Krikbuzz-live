@@ -1,24 +1,37 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { predictionStats, type PickResult } from '../../../packages/cricket/insights'
+import { accuracy, type Range, type Entry } from './match-extras'
 import { api, label, type Ball, type PublicState } from './live'
 import { chip } from './match-display'
 
-type Entry=PickResult & {id:string;cycle_id:number;innings:number;over_no:number;bucket:string;actual:number|null}
 export function PredictionForm({picks,rank,cycle}:{picks:Entry[];rank?:{rank:number;points:number};cycle:number}){
-  const form=predictionStats(picks)
+  const [range,setRange]=useState<Range>('All matches')
+  const [expanded,expand]=useState(false), [limit,more]=useState(10)
+  const form=React.useMemo(()=>accuracy(picks,cycle,range),[picks,cycle,range])
   const badges=[form.exact&&'First exact pick',form.best>=3&&'Three in a row',form.points>=50&&'50 points'].filter(Boolean)
   return <section className="personal" aria-label="Your prediction results">
-    <div className="personal-head"><strong>Your form</strong><span>Match {cycle} · {rank?'#'+rank.rank+' · '+rank.points+' pts':'Unranked'}</span></div>
-    {!form.count?<p className="fineprint">Your stats appear after your first over settles.</p>:<>
+    <div className="personal-head"><strong>Your accuracy</strong><span>Match {cycle} · {rank?'#'+rank.rank+' · '+rank.points+' pts':'Unranked'}</span></div>
+    <div className="switch-seven samples" role="group" aria-label="Accuracy range">
+      {(['All matches','This match','Last 10'] as const).map(r=><button key={r} aria-pressed={range===r} onClick={()=>setRange(r)}>{r}</button>)}
+    </div>
+    {!form.count?<p className="fineprint">{range==='This match'?'No settled predictions in this match.':'Your stats appear after your first over settles.'}</p>:<>
       <div className="personal-stats"><div><b>{form.accuracy}%</b>Exact</div><div><b>{form.streak}</b>Streak</div><div><b>{form.best}</b>Best</div><div><b>{form.points}</b>Points</div></div>
-      <p className="fineprint">All matches · {form.count} settled · {form.exact} exact · {form.adjacent} adjacent. Streaks count consecutive exact picks.</p>
+      <div className="accuracy-line" aria-hidden="true">{[form.exact,form.adjacent,form.miss].map((count,i)=><i key={i} style={{width:100*count/form.count+'%'}}/>)}</div>
+      <div className="accuracy-key"><span>{form.exact} exact</span><span>{form.adjacent} adjacent</span><span>{form.miss} missed</span></div>
+      <div className="by-bucket">
+        <b>Runs picked</b><b>Exact / settled</b><b>Hit rate</b>
+        {form.breakdown.map(row=><React.Fragment key={row.bucket}>
+          <span>{row.bucket}</span><span>{row.exact} / {row.count}</span>
+          <strong>{row.accuracy===null?'—':row.accuracy+'%'}</strong>
+        </React.Fragment>)}
+      </div>
+      <p className="fineprint">{form.count} settled · Only exact picks count toward accuracy and streaks. Pending and void picks are excluded.</p>
       {!!badges.length&&<div className="badges">{badges.map(name=><span key={String(name)}>{name}</span>)}</div>}
     </>}
-    <details><summary>Your prediction history</summary>
-      <div className="pick-history">{picks.map(p=><div key={p.id}>
+    <details onToggle={e=>expand(e.currentTarget.open)}><summary>Your prediction history</summary>
+      {expanded&&<div className="pick-history">{!picks.length&&<p>No predictions yet.</p>}{picks.slice(0,limit).map(p=><div key={p.id}>
         <small>Match {p.cycle_id} · Inn {p.innings} · Over {p.over_no}</small>
         <div>Pick {p.bucket} {p.status==='settled'&&<>· Actual {p.actual}</>}<strong>{p.status==='settled'?(p.points===10?'Exact':p.points===3?'Adjacent':'Miss')+' · '+p.points+' pts':p.status==='void'?'Void · excluded':'Pending'}</strong></div>
-      </div>)}</div>
+      </div>)}{limit<picks.length&&<button className="text-button" onClick={()=>more(n=>n+10)}>Show older picks</button>}</div>}
     </details>
   </section>
 }

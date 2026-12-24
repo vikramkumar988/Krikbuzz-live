@@ -101,7 +101,8 @@ try{
       assert.ok(process.argv[2]&&base.startsWith('http://127.0.0.1:'))
       const signup=await context.request.post(base+'/api/auth/signup',{data:{name:'Local fan',email:randomUUID()+'@example.test',password:randomUUID()}})
       assert.equal(signup.status(),200)
-      await page.evaluate(t=>sessionStorage.setItem('kb-token',t),(await signup.json()).token)
+      const {token}=await signup.json()
+      await page.evaluate(t=>sessionStorage.setItem('kb-token',t),token)
       await page.goto(base)
       await page.locator('.account.signed-in').waitFor()
       await page.getByRole('button',{name:'On fire, 0'}).click()
@@ -116,6 +117,44 @@ try{
       await click(/Make a prediction/)
       await page.locator('.bucket-list').waitFor()
       console.log('PASS isolated signed-in reaction, offline write lock, reconnect, reload and prediction shortcut')
+      // Only this disposable, newly registered account can place a local pick.
+      const picksUrl=base+'/api/matches/demo/predictions'
+      const readPicks=async()=>{
+        const r=await context.request.get(picksUrl+'/me',{headers:{Authorization:'Bearer '+token}})
+        assert.equal(r.status(),200)
+        return (await r.json()).predictions
+      }
+      assert.equal((await readPicks()).length,0)
+      const deadline=Date.now()+85000
+      let pick
+      while(!pick&&Date.now()<deadline){
+        const latest=(await readPicks())[0]
+        if(latest?.status==='settled'){pick=latest;break}
+        if(!latest||latest.status==='void'){
+          await page.locator('.bucket-list button').first().click()
+          const commit=page.locator('.fan-content .primary-button')
+          if(await commit.isEnabled()){
+            const response=page.waitForResponse(r=>r.url()===picksUrl&&r.request().method()==='POST',{timeout:5000})
+            await commit.click()
+            assert.ok([200,409].includes((await response).status()))
+          }
+        }
+        await page.waitForTimeout(800)
+      }
+      assert.ok(pick,'expected a settled prediction during the simulation')
+      assert.equal(pick.bucket,'0-5')
+      const points=pick.actual<=5?10:pick.actual<=10?3:0
+      assert.equal(pick.points,points)
+      await page.locator('.personal-stats').waitFor()
+      const expected=points===10?'100%':'0%'
+      const readings=page.locator('.personal-stats b')
+      assert.equal(await readings.first().innerText(),expected)
+      assert.equal(await readings.last().innerText(),String(points))
+      await page.reload()
+      await page.locator('.fan-tabs').getByRole('button',{name:'Predict',exact:true}).click()
+      await page.locator('.personal-stats').waitFor()
+      assert.equal(await readings.first().innerText(),expected)
+      console.log('PASS disposable prediction, saved over runs',pick.actual,'points',points,'accuracy after reload',expected)
     }
     assert.deepEqual(errors,[])
     console.log('PASS',width,'guest sign-in, tour, replay, share, chart, Ask, viewport fit'+([390,1440].includes(width)?', frozen PNG and replay link':''))

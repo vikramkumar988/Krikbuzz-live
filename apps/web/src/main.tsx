@@ -18,6 +18,8 @@ import './broadcast.css'
 import { Lineups } from './lineups'
 import type { PlayerTarget } from './match-view'
 import './match-centre.css'
+import './match-details.css'
+import type { Entry } from './match-extras'
 
 const views={Feed:'live',Scorecard:'chart',Players:'players',Highlights:'flash',Insights:'trend'} as const
 type MatchView=keyof typeof views
@@ -56,7 +58,8 @@ function App() {
   const [recapIssue,setRecapIssue]=useState(false)
   const recapRequest=useRef(0)
   const [recapOpen,setRecapOpen]=useState(false), [recapBalls,setRecapBalls]=useState<Ball[]>([]), [recapMore,setRecapMore]=useState(false)
-  const [bucket,setBucket]=useState(''), [predictionMsg,setPredictionMsg]=useState(''), [rankings,setRankings]=useState<any[]>([]), [mine,setMine]=useState<any[]>([])
+  const [bucket,setBucket]=useState(''), [predictionMsg,setPredictionMsg]=useState(''), [rankings,setRankings]=useState<any[]>([]), [mine,setMine]=useState<Entry[]>([])
+  const picksVersion=useRef(0)
   const [cardInnings,setCardInnings]=useState('current'), [selectedOver,setSelectedOver]=useState<OverFilter|null>(null)
   const [voice,setVoice]=useState(false), [voiceError,setVoiceError]=useState(''), [pushMsg,setPushMsg]=useState('')
   const recognition=useRef<any>(null), requestId=useRef(''), lastDraft=useRef('')
@@ -96,6 +99,7 @@ function App() {
   },[auth])
   useEffect(()=>{if(auth)document.querySelector<HTMLElement>('.modal input')?.focus()},[authMode])
   useEffect(()=>{
+    picksVersion.current++
     if (!token) {setUser(null);setMine([]);setPredictionMsg('');setAnswer(null);setAskError('');return}
     let active=true
     const verifySession=()=>{
@@ -110,7 +114,11 @@ function App() {
   useEffect(()=>{
     if (status!=='Live') return
     let active=true
+    let refreshing=false
     const refresh=async()=>{
+      if(refreshing)return
+      refreshing=true
+      const version=picksVersion.current
       try {
         const fetchChat=async()=>{
           const all:Message[]=[]
@@ -126,12 +134,16 @@ function App() {
         }
         const [chat,board,personal]=await Promise.all([
           fetchChat(),api<{rankings:any[];cycleId:number}>('/matches/demo/leaderboard'),
-          token?api<{predictions:any[]}>('/matches/demo/predictions/me',undefined,token):Promise.resolve({predictions:[]})
+          token?api<{predictions:Entry[]}>('/matches/demo/predictions/me',undefined,token):Promise.resolve({predictions:[]})
         ])
-        if(active){setMessages(old=>[...new Map([...old,...chat.messages].map(m=>[m.id,m])).values()].sort((a,b)=>a.id-b.id).slice(-200));setRankings(board.cycleId===state?.cycleId?board.rankings:[]);setMine(personal.predictions)}
+        if(active){
+          if(chat.messages.length)setMessages(old=>[...new Map([...old,...chat.messages].map(m=>[m.id,m])).values()].sort((a,b)=>a.id-b.id).slice(-200))
+          setRankings(board.cycleId===state?.cycleId?board.rankings:[])
+          if(token&&version===picksVersion.current)setMine(personal.predictions)
+        }
       } catch(e) {
         if(active&&e instanceof ApiError&&e.status===401){sessionStorage.removeItem('kb-token');setToken('');setUser(null)}
-      }
+      } finally {refreshing=false}
     }
     void refresh(); const t=setInterval(()=>void refresh(),5000)
     return ()=>{active=false;clearInterval(t)}
@@ -162,7 +174,15 @@ function App() {
     if (!target || !bucket || historical || scope || status!=='Live' || needAuth()) return
     setBusy(true)
     const submittedTarget=targetKey
-    try {await api('/matches/demo/predictions',{innings:target.innings,over:target.over,cycleId:target.cycleId,bucket},token);if(currentTarget.current===submittedTarget)setPredictionMsg('Prediction accepted.');setMine((await api<{predictions:any[]}>('/matches/demo/predictions/me',undefined,token)).predictions)}
+    const version=picksVersion.current
+    try {
+      await api('/matches/demo/predictions',{innings:target.innings,over:target.over,cycleId:target.cycleId,bucket},token)
+      if(version!==picksVersion.current)return
+      if(currentTarget.current===submittedTarget)setPredictionMsg('Prediction accepted.')
+      const write=++picksVersion.current
+      const result=await api<{predictions:Entry[]}>('/matches/demo/predictions/me',undefined,token)
+      if(write===picksVersion.current)setMine(result.predictions)
+    }
     catch(e){if(currentTarget.current===submittedTarget)setPredictionMsg((e as Error).message)} finally{setBusy(false)}
   }
   async function sendChat(e:React.FormEvent) {
@@ -394,7 +414,7 @@ function App() {
               {(predictionMsg||historical)&&<p className={'feedback '+(predictionMsg==='Prediction accepted.'&&!historical?'success':'')} role="status">{historical?'Return to live to predict.':predictionMsg}</p>}
               <p className="fineprint">10 pts for an exact pick · 3 pts for an adjacent range</p>
               {user&&<ResultNote picks={mine}/>}
-              {user&&<PredictionForm picks={mine} rank={rankings.find(r=>r.id===user.id)} cycle={state.cycleId}/>}
+              {user&&<PredictionForm key={user.id} picks={mine} rank={rankings.find(r=>r.id===user.id)} cycle={state.cycleId}/>}
               <div className="rule"/><div className="small-title"><Icon name="trophy" size={19}/> Leaderboard</div>
               {rankings.length?<ol className="rank-list">{rankings.slice(0,5).map(r=><li key={r.id} className={r.id===user?.id?'your-rank':''}><span className="rank-number" data-rank={r.rank}>{r.rank}</span><Initials name={r.name}/><span className="rank-name">{r.name}{r.id===user?.id?' · You':''}</span><b>{r.points} pts</b></li>)}</ol>:<div className="empty-ranks"><p>Rankings appear after the first over with predictions.</p></div>}
               {rankings.length>0&&<p className="fineprint">Ties are ordered by name, then account ID.</p>}

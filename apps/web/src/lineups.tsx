@@ -1,4 +1,5 @@
 import React from 'react'
+import { Field } from './field'
 import { lineupFor, type PlayerTarget } from './match-view'
 import { Icon, TeamBadge } from './match-display'
 import { type Ball, type PublicState, factualLine } from './live'
@@ -22,6 +23,16 @@ export function Lineups({state:s,target,select,inspect}:{
 }){
   return <section className="lineups" aria-labelledby="xi-title">
     <div className="xi-title"><h2 id="xi-title">Playing XI</h2><small>Match {s.cycleId} · Innings {s.innings}</small></div>
+    <div className="switch-seven xi-views" role="group" aria-label="Player view">
+      <button aria-pressed={!target.field} onClick={()=>select({team:target.team})}>Team lists</button>
+      <button aria-pressed={!!target.field} onClick={()=>select({team:s.bowlingTeam,field:true})}>
+        <Icon name="stadium" size={17}/> Field map</button>
+    </div>
+    {target.field?<Field state={s} select={t=>{
+      select(t)
+      requestAnimationFrame(()=>{const row=document.querySelector<HTMLElement>('.xi-player[aria-expanded=true]')
+        row?.focus({preventScroll:true});row?.scrollIntoView({block:'center'})})
+    }}/>:<>
     <div className="xi-switch" role="group" aria-label="Choose team">
       {s.teams.map(t=><button key={t.short} aria-pressed={target.team===t.short} onClick={()=>select({team:t.short})}>
         <TeamBadge short={t.short}/>{t.name}</button>)}
@@ -54,5 +65,6 @@ export function Lineups({state:s,target,select,inspect}:{
         })}</ol>
       </section>
     })}</div>
+    </>}
   </section>
 }
