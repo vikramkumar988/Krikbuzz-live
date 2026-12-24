@@ -1,18 +1,16 @@
 // Serve the production build locally. Hold the simulated clock for exact
 // over transitions and repeatable live headline and keyboard assertions.
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { chromium } from '@playwright/test'
+import { openBrowser } from './browser-session.mjs'
 import { advance, describeMatch, newMatch } from '../dist/server/packages/cricket/engine.js'
 
 const base = new URL(process.argv[2] || 'http://127.0.0.1:3000')
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(base.hostname),'Use a local build only')
 const out = process.env.EVAL_SCREENSHOT_DIR || '.local/presentation'
 mkdirSync(out,{recursive:true})
-const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const executablePath = process.env.BROWSER_PATH || (existsSync(edge)?edge:undefined)
-const browser = await chromium.launch({headless:true,executablePath})
+const browser = await openBrowser()
 async function check(width) {
   const context=await browser.newContext({viewport:{width,height:width>1000?1000:844},colorScheme:'dark',reducedMotion:'reduce'})
   const page=await context.newPage()

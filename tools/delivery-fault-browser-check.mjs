@@ -1,9 +1,7 @@
 // Inject duplicate and reordered deliveries into a real browser connection.
-import { chromium } from '@playwright/test'
-import { existsSync } from 'node:fs'
+import { openBrowser } from './browser-session.mjs'
 import assert from 'node:assert/strict'
-const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:existsSync(edge)?{executablePath:edge}:{})})
+const browser=await openBrowser()
 const context=await browser.newContext(),page=await context.newPage()
 let connections=0,stage=0,held,missingSeq
 try{

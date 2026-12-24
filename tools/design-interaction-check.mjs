@@ -1,9 +1,7 @@
-import { chromium } from '@playwright/test'
-import { existsSync } from 'node:fs'
+import { openBrowser } from './browser-session.mjs'
 import assert from 'node:assert/strict'
 
-const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:existsSync(edge)?{executablePath:edge}:{})})
+const browser=await openBrowser()
 const base=process.env.AUDIT_URL||'http://127.0.0.1:58080'
 try {
   for(const width of [320,390,768,1024,1440]) {

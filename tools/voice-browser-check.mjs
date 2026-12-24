@@ -1,10 +1,8 @@
 // Exercises the UI lifecycle with a controlled SpeechRecognition implementation.
 // Physical microphone capture still requires a supported device.
-import { chromium } from '@playwright/test'
+import { openBrowser } from './browser-session.mjs'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:existsSync(edge)?{executablePath:edge}:{})})
+const browser=await openBrowser()
 const page=await browser.newPage()
 await page.addInitScript(()=>{
   window.__voiceMode='denied';window.__aborts=0

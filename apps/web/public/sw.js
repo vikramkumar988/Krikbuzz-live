@@ -13,11 +13,25 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith('krikbuzz-shell-')&&key!==CACHE)await caches.delete(key)
   await self.clients.claim()
 })()))
+async function navigate(request){
+  const cached=await caches.match('/',{cacheName:CACHE})
+  if(!cached)return fetch(request)
+  if(self.navigator.onLine===false)return cached
+  // An unreachable network can leave a navigation pending long after the
+  // scoreboard and its public snapshot are available on the device.
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),2200)
+  try{
+    const page=await fetch(request,{signal:controller.signal})
+    return page.status>=500?cached:page
+  }catch{return cached}
+  finally{clearTimeout(timer)}
+}
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url)
   if(event.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return
   if(event.request.mode==='navigate'){
-    event.respondWith(fetch(event.request).catch(()=>caches.match('/')))
+    event.respondWith(navigate(event.request))
   }else if(url.pathname.startsWith('/assets/')||['/icon.svg','/stadium.svg','/manifest.webmanifest'].includes(url.pathname)){
     event.respondWith(caches.match(event.request).then(hit=>hit||fetch(event.request)))
   }

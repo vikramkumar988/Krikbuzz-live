@@ -1,13 +1,12 @@
 // Browser-only fixture. Serve compiled assets directly to Edge without listening on a port.
 import assert from 'node:assert/strict'
-import {existsSync,mkdirSync} from 'node:fs'
+import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
-import {chromium} from '@playwright/test'
+import { openBrowser } from './browser-session.mjs'
 import {advance,describeMatch,newMatch} from '../dist/server/packages/cricket/engine.js'
 const out=process.env.EVAL_SCREENSHOT_DIR||'.local/phase12'
 mkdirSync(out,{recursive:true})
-const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_PATH||(existsSync(edge)?edge:undefined)})
+const browser=await openBrowser()
 async function verify(width){
   const context=await browser.newContext({viewport:{width,height:width>1000?940:844},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:width===390?'dark':'light'})
   const page=await context.newPage()

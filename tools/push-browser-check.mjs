@@ -1,10 +1,8 @@
 // Delivers synthetic push events through Chromium's service-worker protocol.
 // This checks the worker and deduplication without contacting a push service.
-import { chromium } from '@playwright/test'
+import { openBrowser } from './browser-session.mjs'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:existsSync(edge)?{executablePath:edge}:{})})
+const browser=await openBrowser()
 const context=await browser.newContext({permissions:['notifications']})
 const page=await context.newPage()
 const base=process.argv[2]||'http://127.0.0.1:58080'

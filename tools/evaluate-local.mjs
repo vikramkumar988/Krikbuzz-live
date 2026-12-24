@@ -20,7 +20,7 @@ const admin=new pg.Client({connectionString:adminUrl.href})
 const children=[], results=[], sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const out=process.env.EVAL_OUTPUT_DIR||'evidence/independent'
 await mkdir(out,{recursive:true})
-let created=false, pool, redis, redisUrl
+let created=false, pool, redis, redisUrl, browserServer
 async function port(){
   const s=createServer();s.listen(0,'127.0.0.1');await once(s,'listening')
   const p=s.address().port;await new Promise((r,j)=>s.close(e=>e?j(e):r()));return p
@@ -43,7 +43,8 @@ async function stop(child){
 }
 async function run(label,args,env={}){
   const startedAt=new Date().toISOString(), start=Date.now()
-  const child=spawn(process.execPath,args,{env:{...process.env,...env},stdio:['ignore','pipe','pipe']})
+  const browserEnv=browserServer&&!args[0].startsWith('krikbuzz/')?{KB_BROWSER_WS:browserServer.wsEndpoint()}:{}
+  const child=spawn(process.execPath,args,{env:{...process.env,...env,...browserEnv},stdio:['ignore','pipe','pipe']})
   let output=''
   for(const stream of [child.stdout,child.stderr])stream.on('data',d=>{output+=d})
   const [code]=await once(child,'exit')
@@ -135,6 +136,10 @@ try {
   await run('public',['krikbuzz/checks/public.mjs',a])
   if(process.env.EVAL_QUICK!=='1')await run('live-50x30',['krikbuzz/checks/live.mjs',a,'50','30'])
   const runLong=()=>process.env.EVAL_QUICK==='1'?Promise.resolve():run('live-50x100',['krikbuzz/checks/live.mjs',a,'50','100'])
+  if(process.env.EVAL_BROWSER!=='0'&&process.env.EVAL_COLD_BROWSER!=='1'){
+    const {startBrowserServer}=await import('./browser-session.mjs')
+    browserServer=await startBrowserServer()
+  }
   const long=process.env.EVAL_SERIAL==='1'?null:runLong()
   if(process.env.EVAL_BROWSER!=='0'){
     await run('browser',['tools/browser-check.mjs',c],{EVAL_SCREENSHOT_DIR:out})
@@ -151,12 +156,13 @@ try {
   if(process.env.EVAL_BROWSER!=='0')await run('insights',['tools/insights-check.mjs'],{EVAL_SCREENSHOT_DIR:out})
   }
 } finally {
+  await browserServer?.close()
   for(const child of children.reverse())await stop(child)
   if(pool)await pool.end()
   if(created)await admin.query('DROP DATABASE "'+name+'"')
   await admin.end()
   let commit='unknown'
   try{commit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()}catch{}
-  await writeFile(out+'/runs.json',JSON.stringify({commit,environment:'local PostgreSQL, two app instances, '+(redisUrl?'local Redis':'no Redis')+'; AI provider fixture',results},null,2)+'\n')
+  await writeFile(out+'/runs.json',JSON.stringify({commit,browserMode:browserServer?'shared process, isolated contexts':'standalone or disabled',environment:'local PostgreSQL, two app instances, '+(redisUrl?'local Redis':'no Redis')+'; AI provider fixture',results},null,2)+'\n')
 }
 if(results.some(r=>r.exitCode!==0))process.exitCode=1

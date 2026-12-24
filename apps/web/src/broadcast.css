@@ -30,6 +30,7 @@ h1,h2,h3,.score-number,.bucket-list strong { font-family:"Segoe UI Variable Disp
   display:grid; place-items:center; width:clamp(150px,17vw,235px); height:78%; padding:0;
   color:var(--event); isolation:isolate; border-radius:18px;
 }
+button.broadcast:not(:disabled):active { transform:translateY(-50%) }
 .broadcast.four,.broadcast.innings { --event:#c6f65a }
 .broadcast.wicket,.broadcast.hat-trick { --event:#ff8a99 }
 .event-sweep { position:absolute; inset:0; z-index:-1; transform:skew(-9deg); border-radius:inherit;

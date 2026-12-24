@@ -2,13 +2,18 @@
 import { createServer, request } from 'node:http'
 import { connect } from 'node:net'
 import { once } from 'node:events'
-import { chromium } from '@playwright/test'
-import { existsSync } from 'node:fs'
+import { openBrowser } from './browser-session.mjs'
 import assert from 'node:assert/strict'
 const upstream=new URL(process.argv[2]||'http://127.0.0.1:3000')
 assert.ok(['localhost','127.0.0.1'].includes(upstream.hostname)&&upstream.protocol==='http:')
-let version=1
+let version=1, stalled=false
 const proxy=createServer((req,res)=>{
+  if(req.url==='/?stalled'){
+    stalled=true
+    const release=setTimeout(()=>res.writeHead(504).end(),15000)
+    res.on('close',()=>clearTimeout(release))
+    return
+  }
   const upstreamReq=request({hostname:upstream.hostname,port:upstream.port,path:req.url,
     method:req.method,headers:req.headers},up=>{
     if(req.url?.split('?')[0]==='/sw.js'&&up.statusCode===200){
@@ -33,10 +38,9 @@ proxy.on('upgrade',(req,socket,head)=>{
 })
 proxy.listen(0,'127.0.0.1');await once(proxy,'listening')
 const base='http://127.0.0.1:'+proxy.address().port
-const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 let browser
 try{
-  browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:existsSync(edge)?{executablePath:edge}:{})})
+  browser=await openBrowser()
   const context=await browser.newContext(),page=await context.newPage()
   await page.goto(base)
   await page.locator('.connection.online').waitFor()
@@ -46,13 +50,20 @@ try{
   await page.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
   await page.waitForFunction(async()=>{
     const keys=await caches.keys()
-    return keys.includes('krikbuzz-shell-eval-v2')&&!keys.includes('krikbuzz-shell-eval-v1')
+    const active=(await navigator.serviceWorker.ready).active
+    return active?.state==='activated'&&active===navigator.serviceWorker.controller&&keys.includes('krikbuzz-shell-eval-v2')&&!keys.includes('krikbuzz-shell-eval-v1')
   },undefined,{timeout:30000})
   const keys=await page.evaluate(async()=>{
     const cache=await caches.open('krikbuzz-shell-eval-v2')
     return (await cache.keys()).map(r=>new URL(r.url).pathname)
   })
   assert.ok(!keys.some(k=>k.startsWith('/api/')),'Private API traffic cached')
+  const start=Date.now()
+  await page.goto(base+'/?stalled',{waitUntil:'domcontentloaded',timeout:10000})
+  assert.ok(stalled)
+  const duration=Date.now()-start
+  await page.locator('.connection.online').waitFor()
+  console.log('PASS stalled navigation served from the updated shell after '+duration+' ms')
   await context.setOffline(true)
   await page.reload({waitUntil:'domcontentloaded'})
   await page.getByLabel('Live scoreboard').waitFor()
