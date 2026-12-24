@@ -55,6 +55,14 @@ function Curve({rows,inspect}:{rows:Ball[];inspect:Inspect}){
   const x=(n:number)=>36+468*n/30,y=(n:number)=>181-164*n/max
   const width=524
   const selectedX=x(position(current))
+  const [hover,setHover]=useState<number|null>(null)
+  const tip=rows.find(b=>b.seq===hover)
+  function nearest(event:React.MouseEvent<SVGSVGElement>){
+    const rect=event.currentTarget.getBoundingClientRect()
+    const px=width*(event.clientX-rect.left)/rect.width,py=211*(event.clientY-rect.top)/rect.height
+    const distance=(b:Ball)=>Math.hypot(x(position(b))-px,y(b.scoreAfter.runs)-py)
+    return rows.reduce((a,b)=>distance(b)<distance(a)?b:a).seq
+  }
   const compare=innings[2-current.innings].find(b=>b.scoreAfter.legal===current.scoreAfter.legal&&!b.extras.noBall&&!b.extras.wide)
   return <div className="curve">
     <div className="series" role="group" aria-label="Inspect innings">
@@ -63,12 +71,8 @@ function Curve({rows,inspect}:{rows:Ball[];inspect:Inspect}){
       </button>:null)}
     </div>
     <svg className="graph" viewBox={'0 0 '+width+' 211'} role="img" aria-label="Cumulative runs by legal ball. Use the innings buttons and slider to select any delivery."
-      onClick={event=>{
-        const rect=event.currentTarget.getBoundingClientRect()
-        const px=width*(event.clientX-rect.left)/rect.width,py=211*(event.clientY-rect.top)/rect.height
-        const distance=(b:Ball)=>Math.hypot(x(position(b))-px,y(b.scoreAfter.runs)-py)
-        select(rows.reduce((a,b)=>distance(b)<distance(a)?b:a).seq)
-      }}>
+      onMouseMove={event=>setHover(nearest(event))} onMouseLeave={()=>setHover(null)}
+      onClick={event=>{select(nearest(event));setHover(null)}}>
       {[0,1,2,3,4].map(tick=><g key={tick}>
         <line x1="36" y1={y(max*tick/4)} x2="504" y2={y(max*tick/4)} stroke="var(--line)" strokeDasharray="4 4"/>
         <text x="26" y={y(max*tick/4)+5} textAnchor="end">{max*tick/4}</text>
@@ -78,11 +82,17 @@ function Curve({rows,inspect}:{rows:Ball[];inspect:Inspect}){
       {innings.map((events,i)=><g key={i} className={'team-'+i}>
         <path d={'M36 181 '+events.map(b=>'L'+x(position(b))+' '+y(b.scoreAfter.runs)).join(' ')} stroke="currentColor" fill="none" strokeWidth="3.2" strokeLinejoin="round" strokeDasharray={i?'8 3':undefined}/>
         {events.filter(b=>b.wicket||boundary(b)).map(b=><g key={b.seq} transform={'translate('+x(position(b))+' '+y(b.scoreAfter.runs)+')'}>
-          <title>#{b.seq} · {factualLine(b)}</title>
           {b.wicket?<path d="M-5 -5L5 5 M-5 5L5 -5" strokeWidth="4" stroke="var(--red)"/>:<circle r="4" fill="var(--white)" stroke="currentColor" strokeWidth="2.5"/>}
         </g>)}
       </g>)}
-      <circle cx={selectedX} cy={y(current.scoreAfter.runs)} r="7" fill="var(--ink)" stroke="var(--white)" strokeWidth="2.5"/>
+      <circle className="selected-mark" key={current.seq} cx={selectedX} cy={y(current.scoreAfter.runs)} r="7" fill="var(--ink)" stroke="var(--white)" strokeWidth="2.5"/>
+      {tip&&<g className="graph-tip" aria-hidden="true">
+        <circle cx={x(position(tip))} cy={y(tip.scoreAfter.runs)} r={7} fill="var(--white)" stroke="var(--accent)" strokeWidth={3}/>
+        <g transform={'translate('+Math.max(0,Math.min(338,x(position(tip))-93))+' '+(y(tip.scoreAfter.runs)<55?y(tip.scoreAfter.runs)+13:y(tip.scoreAfter.runs)-47)+')'}>
+          <rect width="186" height="34" rx="7" fill="var(--ink)"/>
+          <text x="93" y="23" textAnchor="middle">{score(tip)} · {tip.scoreAfter.overs} ov</text>
+        </g>
+      </g>}
     </svg>
     <div className="graph-key"><span>○ Boundary</span><span>× Wicket</span><span>● Selected</span></div>
     <input className="scrub" type="range" aria-label="Select delivery" min="0" max={series.length-1} value={series.indexOf(current)}
@@ -128,14 +138,20 @@ function Report({rows,result,inspect,share}:{rows:Ball[];result:string;inspect:I
   const shots=[rows.find(b=>b.wicket),best[0]?.events.find(b=>boundary(b))??best[0]?.end,last]
   const moments=rows.filter(b=>shots.includes(b))
   return <article className="report">
-    <div className="eyebrow">Match {last.cycleId} · Final report</div><h3>{result}</h3>
+    <div className="report-kicker"><Icon name="trophy" size={19}/> Match {last.cycleId} · Final report <span>Simulated T5</span></div>
+    <h3>{result}</h3>
+    <div className="report-scores">
     {[1,2].map(i=>{
       const balls=rows.filter(b=>b.innings===i), end=balls.at(-1)!
       const s=totals(balls)
-      return <p key={i}><b>{score(end)}</b> in {end.scoreAfter.overs} overs · {s.fours} fours · {s.sixes} sixes · {s.extras} extras</p>
-    })}
-    <p>Top score · {leaders} ({top})<br/>{wickets?'Most wickets · '+bowlers+' ('+wickets+')':'No wickets fell.'}</p>
-    <p>Most runs in an over · {high} by {best.map(g=>g.end.battingTeam+' in over '+g.end.over).join(', ')}</p>
+      return <div key={i}><b>{score(end)}</b> <small>{end.scoreAfter.overs} ov</small>
+        <span>{s.fours} fours · {s.sixes} sixes · {s.extras} extras</span></div>
+    })}</div>
+    <dl className="report-stats">
+      <div><dt>Top score</dt><dd>{leaders} ({top})</dd></div>
+      <div><dt>Most wickets</dt><dd>{wickets?bowlers+' ('+wickets+')':'No wickets fell.'}</dd></div>
+      <div><dt>Most runs in an over</dt><dd>{high} by {best.map(g=>g.end.battingTeam+' in over '+g.end.over).join(', ')}</dd></div>
+    </dl>
     <button className="report-share" onClick={()=>share(last)}><Icon name="share" size={16}/>Share result</button>
     <h4>Key deliveries</h4>
     {moments.map(b=><button key={b.seq} className="report-event" onClick={()=>inspect(b)}><span className={chip(b)}>{label(b)}</span><span>#{b.seq} · {factualLine(b)}</span><Icon name="right" size={16}/></button>)}

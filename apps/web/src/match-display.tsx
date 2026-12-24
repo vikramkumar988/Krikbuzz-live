@@ -66,7 +66,7 @@ export function TeamBadge({short}:{short:string}) {
 }
 export function chip(b:Ball) { return 'chip '+(b.wicket?'wicket':b.batRuns>=4?'boundary':b.extras.wide||b.extras.noBall?'extra':'') }
 
-export function ScorePanel({state:s,status,onPredict,audio}:{state:PublicState;status:string;onPredict:()=>void;audio:React.ReactNode}) {
+export function ScorePanel({state:s,status,onPredict,audio,effect,fresh}:{effect:React.ReactNode;fresh:number|null;state:PublicState;status:string;onPredict:()=>void;audio:React.ReactNode}) {
   const team=s.teams.find(t=>t.short===s.battingTeam)!
   const last=s.balls.at(-1), current=s.state.current
   const recent=s.balls.filter(b=>b.cycleId===s.cycleId&&b.innings===s.innings&&b.over===s.over)
@@ -74,22 +74,25 @@ export function ScorePanel({state:s,status,onPredict,audio}:{state:PublicState;s
   const needed=Math.max(0,(s.target??0)-s.score.runs)
   const remaining=s.limit-s.score.legal
   const isLive=status==='Live'
-  return <section className="score-panel" aria-label="Live scoreboard">
+  return <section className={'score-panel team-'+s.battingTeam} aria-label="Live scoreboard">
     <div className="score-hero">
       <div className="score-top"><span className={'live-pill'+(isLive?'':' stale')}><i/>{isLive?'LIVE SCORE':'LAST SCORE'}</span>
         <span>{s.innings===1?'1st':'2nd'} innings</span><span className="mini-format">Simulated T5</span>
+        {s.over===5&&<b className="last-over">Final over · {remaining} {remaining===1?'ball':'balls'}</b>}
         {current.freeHit&&<b className="free-hit">Free hit</b>}
       </div>
-      <div className="team-line">{team.name} <span>vs {s.bowlingTeam}</span></div>
-      <div className="score-line"><div className="score-number" aria-label={s.score.runs+' runs, '+s.score.wickets+' wickets'}>{s.score.runs}<span>/</span>{s.score.wickets}</div>
+      <div className="team-line"><TeamBadge short={team.short}/>{team.name} <span>vs {s.bowlingTeam}</span></div>
+      <div className="score-line"><div key={s.cycleId+'-'+s.innings+'-'+s.score.runs+'-'+s.score.wickets} className={'score-number'+(fresh===s.latestSeq&&isLive?' rolling':'')} aria-label={s.score.runs+' runs, '+s.score.wickets+' wickets'}>{s.score.runs}<span>/</span>{s.score.wickets}</div>
         <div className="score-unit"><strong>{s.score.overs}</strong> / 5 ov</div></div>
       <div className="metrics"><span>CRR <b>{s.score.crr?.toFixed(2)??'—'}</b></span>
         {s.target!==null&&<><span>Target <b>{s.target}</b></span><span>RRR <b>{remaining?(needed*6/remaining).toFixed(2):'—'}</b></span></>}
         {s.target===null&&<span>{remaining} balls left</span>}
       </div>
       {s.target!==null&&<div className="chase-line">Need {needed} from {remaining} {remaining===1?'ball':'balls'}</div>}
+      {effect}
       {status==='Offline'&&<div className="stale-time">Offline · Last delivery {last?new Date(last.recordedAtMs).toLocaleString():'unavailable'}</div>}
     </div>
+    <div className="innings-track" aria-hidden="true"><i style={{width:(100*s.score.legal/s.limit)+'%'}}/></div>
     <div className="players">
       {[current.striker,current.nonStriker].map((i,n)=>{
         const p=current.batters[i]
@@ -130,7 +133,7 @@ export function Flash({story,inspect,showAll,currentMatch}:{currentMatch:number;
         {story.kind==='wicket'?<svg width="28" height="28" viewBox="0 0 32 32" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M8 28V11m7 17V11m6 17 6-16M5 6l6 1m9-2 5-3"/><circle fill="currentColor" cx="21" cy="12" r="2"/></svg>:
           story.kind==='result'?<Icon name="trophy" size={22}/>:b.batRuns>=4?<b>{b.batRuns}</b>:<Icon name="flash" size={23}/>}
       </span>
-      <span className="flash-text" key={b.seq}><span className="flash-tag">{story.title} <span>· {b.cycleId!==currentMatch?'Match '+b.cycleId+' · ':''}{b.battingTeam} {b.scoreAfter.runs}/{b.scoreAfter.wickets} · {b.scoreAfter.overs} ov</span></span>
+      <span className="flash-text" key={b.seq}><span className="flash-tag"><em>Highlight</em> {story.title} <span>· {b.cycleId!==currentMatch?'Match '+b.cycleId+' · ':''}{b.battingTeam} {b.scoreAfter.runs}/{b.scoreAfter.wickets} · {b.scoreAfter.overs} ov</span></span>
         <strong>{story.headline}</strong></span>
     </button>
     <button className="all-highlights" onClick={showAll} aria-label="View all highlights"><span>All highlights</span><Icon name="arrow" size={17}/></button>

@@ -65,5 +65,13 @@ try {
   await page.getByRole('button',{name:/Back live/}).click()
   await page.getByText(new RegExp('While you were away · #'+(initial.recoveryCursor+1)+'–')).waitFor()
   assert.ok(partial.latestSeq>initial.recoveryCursor)
+  assert.equal(await page.locator('.recap-stats b').count(),4)
+  const reel=page.locator('.reel-button')
+  await reel.click()
+  await page.locator('.recap-player small').filter({hasText:'#'+(initial.recoveryCursor+2)+' ·'}).waitFor()
+  await reel.click()
+  assert.match(await reel.textContent(),/Replay missed balls/)
+  await page.getByRole('button',{name:'Ask about these balls'}).click()
+  await page.locator('.target-line').filter({hasText:'Scope #'+(initial.recoveryCursor+1)+'–'}).waitFor()
   console.log('PASS browser interrupted replay, offline reload and original recap cursor retained')
 } finally {await browser.close()}

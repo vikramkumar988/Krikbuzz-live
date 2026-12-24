@@ -18,6 +18,15 @@ export function FanBar({cycle,latest,live,token,signIn,openCard,openTour}:Props)
   const [crowd,setCrowd]=useState<Crowd|null>(null),[mine,setMine]=useState<Reaction|null>(null)
   const [pending,setPending]=useState(false),[message,setMessage]=useState(''),[refresh,retry]=useState(0)
   const mineRevision=useRef(-1)
+  const seen=useRef<Crowd|null>(null)
+  const [rise,float]=useState<{key:Reaction;revision:number}|null>(null)
+  useEffect(()=>{
+    const previous=seen.current
+    seen.current=live?crowd:null
+    if(!previous||!crowd||crowd.revision<=previous.revision||!live||document.hidden)return
+    const key=kinds.find(k=>crowd.counts[k]>previous.counts[k])
+    if(key)float({key,revision:crowd.revision})
+  },[crowd,live])
   function accept(v:Vote){
     if(v.cycleId!==cycle)return
     setCrowd(old=>mergeCrowd(old,v,cycle))
@@ -54,6 +63,8 @@ export function FanBar({cycle,latest,live,token,signIn,openCard,openTour}:Props)
           title={names[k]+(mine===k?' · Remove reaction':'')} onClick={()=>void react(k)}
           aria-label={names[k]+(crowd?', '+crowd.counts[k]:'')+(mine===k?', remove reaction':'')}>
           <svg aria-hidden="true" viewBox="0 0 24 24">{faces[k]}</svg>
+          {rise?.key===k&&<svg className="rising-face" key={rise.revision} aria-hidden="true" viewBox="0 0 24 24"
+            onAnimationEnd={()=>float(old=>old?.revision===rise.revision?null:old)}>{faces[k]}</svg>}
           <span>{crowd?new Intl.NumberFormat('en',{notation:'compact'}).format(crowd.counts[k]):'–'}</span>
         </button>)}
       </div>

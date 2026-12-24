@@ -51,3 +51,15 @@ test('reconnected and new tabs agree at a cursor, excluding superseded and futur
   assert.ok(live.every(s=>s.ball.seq>20&&s.ball.seq<=80))
   assert.equal(matchHighlights({...snap,latestSeq:79})[0].ball.seq,79)
 })
+test('a hat-trick needs three successive wickets from one bowler',()=>{
+  assert.equal(matchHighlights(play('W W W'))[0].kind,'hat-trick')
+  for(const tokens of ['W W 0 W','W wd W W','0 0 0 0 W W W','W W W W']){
+    assert.equal(matchHighlights(play(tokens))[0].kind,'wicket')
+  }
+})
+test('a boundary crossing a team milestone keeps its no-ball attribution',()=>{
+  const stories=matchHighlights(play('6 6 6 6 6 6 6 1 nb6 4'))
+  assert.equal(stories[1].kind,'six')
+  assert.match(stories[1].headline,/off a no-ball · KAS reach 50/)
+  assert.doesNotMatch(stories[0].headline,/reach/)
+})
