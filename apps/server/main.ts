@@ -75,8 +75,11 @@ app.get('/api/matches',async()=>{
 })
 app.get('/api/matches/:id/snapshot',async req=>{
   const id=await matchId(req.params), row=(await getMatch(id))!
-  const balls=await readBalls(id,Math.max(0,row.latest_seq-60),row.latest_seq,60)
-  const ai=(await pool.query("SELECT seq,kind,result FROM jobs WHERE match_id=$1 AND status='done' AND seq>$2 ORDER BY seq",[id,Math.max(0,row.latest_seq-60)])).rows
+  const since=Math.max(0,row.latest_seq-60)
+  const [balls,{rows:ai}]=await Promise.all([
+    readBalls(id,since,row.latest_seq,60),
+    pool.query("SELECT seq,kind,result FROM jobs WHERE match_id=$1 AND status='done' AND seq>$2 AND seq<=$3 ORDER BY seq",[id,since,row.latest_seq])
+  ])
   return {...describe(row),balls,ai,aiEnabled:aiEnabled()}
 })
 app.get('/api/matches/:id/balls',async (req,reply)=>{

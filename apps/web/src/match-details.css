@@ -113,3 +113,11 @@
 @media(prefers-reduced-motion:reduce) {
   .score-extras .stand-meter i,.accuracy-line i,.field-pin { transition:none }
 }
+.feed-key { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:14px 5px 10px; border-bottom:1px solid var(--line) }
+.feed-key h2 { margin:0; font-size:15px; letter-spacing:-.02em }
+.feed-key span { font-size:12px; font-weight:600; color:var(--muted); text-align:right }
+.feed > .feed-row { content-visibility:auto; contain-intrinsic-block-size:auto 72px }
+.feed > .feed-row .feed-score { font-variant-numeric:tabular-nums }
+.feed > .feed-row .feed-copy small { margin-top:4px; letter-spacing:.015em }
+.feed > .feed-row:focus-visible { content-visibility:visible }
+@media print { .feed > .feed-row { content-visibility:visible } }

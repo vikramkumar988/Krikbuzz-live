@@ -105,6 +105,13 @@ try {
   assert.ok(results.length>=10)
   assert.ok(results.every(r=>r.result.source==='model-cache'))
   assert.equal(calls.filter(x=>x==='Choose').length,1)
+  // Two commentary calls are allowed per day in this fixture, one per hour.
+  const {providerModel}=await import('../dist/server/apps/server/provider.js')
+  const {z}=await import('zod')
+  const before=calls.length
+  await assert.rejects(()=>providerModel('Select',{},z.unknown(),'commentary'),e=>e.status===503&&/hour/.test(e.message))
+  assert.equal(calls.length,before)
+  console.log('PASS shared hourly background limit leaves capacity for later viewers')
   const health=await providerHealth()
   assert.equal(health.usage.reduce((n,r)=>n+r.requests,0),5)
   assert.equal(health.usage.reduce((n,r)=>n+r.failures,0),2)

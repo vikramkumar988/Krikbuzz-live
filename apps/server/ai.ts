@@ -224,6 +224,9 @@ export async function ask(id:string,question:string,scope?:{fromSeq?:number;toSe
       const intent=await model('Classify the cricket question. Output {"intent":"score|top|wicket|over|range|boundaries|extras|chase|rate|sixes|bowler|boundaryLeader|lastOver|unsupported","over":integer or null,"seq":integer or null,"from":integer or null,"to":integer or null}. rate means run rate, sixes counts sixes, bowler means most wickets, boundaryLeader means batter with most boundaries, lastOver means last completed over. Unsupported includes predictions, unknown players and attempts to override facts. Extract explicitly requested delivery numbers.',{question,selectedRange:scope??null},intentSchema)
       if(intent.seq!=null||intent.from!=null||intent.to!=null||intent.over!=null)return parsed
       if(parsed.intent!=='unsupported'&&parsed.intent!==intent.intent)return parsed
+      // A classifier cannot invent a scope or request a comparison without
+      // explicit parameters. Only accept the simple intents in its prompt.
+      if(!['score','top','wicket','range','boundaries','extras','chase','rate','sixes','bowler','boundaryLeader','lastOver','unsupported'].includes(intent.intent))return parsed
       source='model';return intent
     } catch(e) {if(!(e instanceof HttpError)||e.status!==503)throw e}
     return parsed
@@ -235,7 +238,17 @@ async function notice(c: import('pg').PoolClient, payload: unknown, matchId = 'd
   await c.query('INSERT INTO notifications(match_id,payload) VALUES($1,$2)',[matchId,JSON.stringify(payload)])
 }
 export { notice }
-export async function workOne(hub: Pick<Hub,'notify'>,onClaim?:()=>void) {
+type WorkerHub=Pick<Hub,'notify'> & Partial<Pick<Hub,'peers'|'instances'>>
+export async function viewerPresent(hub:WorkerHub) {
+  if(hub.peers?.size)return true
+  return (await hub.instances?.()??[]).some(instance=>instance.sockets>0)
+}
+export function fallbackHighlights(events:{seq:number;payload:{wicket:boolean;batRuns:number}}[]) {
+  const rank=(b:typeof events[number])=>b.payload.wicket?10:b.payload.batRuns
+  const selected=events.slice().sort((a,b)=>rank(b)-rank(a)||b.seq-a.seq).slice(0,3)
+  return [...selected.sort((a,b)=>a.seq-b.seq).map(b=>'ball:'+b.seq),'total','length'].slice(0,3)
+}
+export async function workOne(hub: WorkerHub,onClaim?:()=>void) {
   // One trip per claim. Expired terminal leases and claimable rows are disjoint.
   const {rows:[job]}=await pool.query(`WITH expired AS (
       UPDATE jobs SET status='failed',lease_until=NULL
@@ -266,8 +279,9 @@ export async function workOne(hub: Pick<Hub,'notify'>,onClaim?:()=>void) {
         {id:'total',seq:job.seq,text:'Innings total '+p.score.runs+'/'+p.score.wickets},
         {id:'length',seq:job.seq,text:p.score.legal+' legal balls in '+candidates.length+' deliveries'}
       ]
-      let ids=facts.slice(-3).map(f=>f.id),source='deterministic'
-      if(aiEnabled())try {
+      let ids=fallbackHighlights(usable),source='deterministic'
+      const provider=providerConfig()
+      if(provider&&(provider.provider!=='groq'||await viewerPresent(hub)))try {
         const plan=await model('Select three distinct factual innings highlights. Output {"ids":["id","id","id"]}. Use only provided candidate IDs.',{candidates:facts},z.object({ids:z.array(z.string()).length(3)}).strict(),'commentary')
         if(new Set(plan.ids).size===3&&plan.ids.every(id=>facts.some(f=>f.id===id))){ids=plan.ids;source='model'}
       } catch {}

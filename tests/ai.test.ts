@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { z } from 'zod'
-import { model, moderate, line } from '../apps/server/ai.js'
+import { model, moderate, line, viewerPresent, fallbackHighlights } from '../apps/server/ai.js'
 test('provider fails closed and validates structured responses',async()=>{
   const original=globalThis.fetch
   const env={AI_ENABLED:process.env.AI_ENABLED,AI_PROVIDER:process.env.AI_PROVIDER,AI_API_KEY:process.env.AI_API_KEY,AI_MODEL:process.env.AI_MODEL,AI_BASE_URL:process.env.AI_BASE_URL}
@@ -38,4 +38,15 @@ test('targeted abuse is rejected before the provider is called',async()=>{
     await assert.rejects(()=>moderate('tum bewakoof ho'),(e:any)=>e.status===422)
     assert.equal(called,false)
   }finally{globalThis.fetch=original}
+})
+test('summaries detect local and sibling viewers and conserve idle quota',async()=>{
+  const hub={notify:async()=>{},peers:new Set<never>()}
+  assert.equal(await viewerPresent(hub),false)
+  assert.equal(await viewerPresent({...hub,instances:async()=>[{sockets:0},{sockets:1}]}),true)
+  assert.equal(await viewerPresent({...hub,peers:new Set([{} as never]),instances:async()=>{throw Error('no scan needed')}}),true)
+})
+test('fallback highlights rank real wickets and boundaries, then show them in order',()=>{
+  const events=[4,0,6,0,1,0].map((batRuns,i)=>({seq:i+1,payload:{batRuns,wicket:i===3}}))
+  assert.deepEqual(fallbackHighlights(events),['ball:1','ball:3','ball:4'])
+  assert.deepEqual(fallbackHighlights(events.slice(0,1)),['ball:1','total','length'])
 })

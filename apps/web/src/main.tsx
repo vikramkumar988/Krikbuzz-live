@@ -229,7 +229,7 @@ function App() {
       await api('/push/subscribe',sub.toJSON(),token);setPushMsg('Wicket notifications enabled.')
     } catch(e){setPushMsg((e as Error).message)}
   }
-  function inspect(b:Ball) {
+  const inspect=React.useCallback((b:Ball)=>{
     setReplayId(n=>n+1);setPauseReplay(false)
     setBigScreen(false);setHistorical(b);setScope(null);setSourceError('')
     if(matchMedia('(max-width:680px)').matches)setMobileLive(true)
@@ -237,7 +237,7 @@ function App() {
       const detail=document.querySelector<HTMLElement>('.historical-detail')
       detail?.focus({preventScroll:true});detail?.scrollIntoView({block:'start'})
     })
-  }
+  },[])
   async function inspectSource(seq:number,asOf:number) {
     if(seq>asOf||seq<1)return
     const cached=state?.balls.find(b=>b.seq===seq)
@@ -508,6 +508,20 @@ function AdminPanel({token,user,signIn}:{token:string;user:User|null;signIn:()=>
     <p className="subtext"><a href="/">Return to match centre</a></p>
   </section></main>
 }
+const FeedRow=React.memo(function FeedRow({ball:b,text,cached,cycle,inspect}:{
+  ball:Ball;text?:string;cached:boolean;cycle:number;inspect:(b:Ball)=>void
+}) {
+  const source=cached?'Cached AI style':'Match data'
+  return <button className="feed-row" onClick={()=>inspect(b)} title={source}>
+    <span className={chip(b)}>{label(b)}</span>
+    <span className="feed-copy"><b>{text||factualLine(b)}</b>
+      <small>{b.battingTeam} · {b.cycleId!==cycle?'Match '+b.cycleId+' · ':''}Over {b.over} · #{b.seq}
+        <span className="sr-only"> · {source}</span>
+      </small>
+    </span>
+    <span className="feed-score">{b.scoreAfter.runs}/{b.scoreAfter.wickets}<small>{b.scoreAfter.overs} ov</small></span><Icon name="right" size={15}/>
+  </button>
+})
 function Feed({state,inspect,selectedOver,clearOver,mine}:{state:PublicState;inspect:(b:Ball)=>void;selectedOver:OverFilter|null;clearOver:()=>void;mine:any[]}) {
   const [filtered,setFiltered]=useState<{scope:OverFilter;balls:Ball[]}|null>(null)
   const [visibleHigh,setVisibleHigh]=useState(state.latestSeq)
@@ -525,14 +539,13 @@ function Feed({state,inspect,selectedOver,clearOver,mine}:{state:PublicState;ins
   const rows=selectedOver?(filtered?.scope===selectedOver?filtered.balls:state.balls.filter(b=>b.over===selectedOver.over&&b.cycleId===selectedOver.cycleId&&b.innings===selectedOver.innings)).slice().reverse():
     state.balls.filter(b=>b.seq<=visibleHigh).reverse().slice(0,18)
   const prediction=selectedOver&&mine.find(p=>p.cycle_id===selectedOver.cycleId&&p.innings===selectedOver.innings&&p.over_no===selectedOver.over)
-  return <div className="feed" ref={feed}><h2 className="sr-only">Ball by ball</h2>
+  const styled=rows.filter(b=>state.origins?.[b.seq]==='model-cache').length
+  return <div className="feed" ref={feed}>
+    <div className="feed-key"><h2>Ball by ball</h2><span>{styled===0?'Match data':styled===rows.length?'Cached AI style':styled+' of '+rows.length+' · Cached AI style'}</span></div>
     {!selectedOver&&state.latestSeq>visibleHigh&&<button className="outline-button" onClick={()=>{setVisibleHigh(state.latestSeq);feed.current?.scrollIntoView({block:'start'})}}>New balls · {state.latestSeq-visibleHigh}</button>}
     {selectedOver!==null&&<div className="filter-row">Cycle {selectedOver.cycleId} · I{selectedOver.innings} · Over {selectedOver.over} {prediction&&<b>{prediction.points??0} pts · {prediction.status}</b>}<button className="text-button" onClick={clearOver}>Clear filter</button></div>}
-    {rows.length?rows.map(b=><button className="feed-row" key={b.seq} onClick={()=>inspect(b)}>
-      <span className={chip(b)}>{label(b)}</span>
-      <span className="feed-copy"><b>{state.lines[b.seq]||factualLine(b)}</b><small>{b.battingTeam} · {b.cycleId!==state.cycleId?'Match '+b.cycleId+' · ':''}Over {b.over} · #{b.seq}{state.origins?.[b.seq]==='model-cache'?' · Cached AI style':' · Match data'}</small></span>
-      <span className="feed-score">{b.scoreAfter.runs}/{b.scoreAfter.wickets}<small>{b.scoreAfter.overs} ov</small></span><Icon name="right" size={15}/>
-    </button>):<p className="subtext">The first delivery will appear here shortly.</p>}
+    {rows.length?rows.map(b=><FeedRow key={b.seq} ball={b} text={state.lines[b.seq]} cached={state.origins?.[b.seq]==='model-cache'}
+      cycle={state.cycleId} inspect={inspect}/>):<p className="subtext">The first delivery will appear here shortly.</p>}
   </div>
 }
 function Scorecard({state,selection,setSelection,selectOver,inspectSource}:{state:PublicState;inspectSource:(seq:number,at:number)=>Promise<void>;selection:string;setSelection:(s:string)=>void;selectOver:(f:OverFilter)=>void}) {

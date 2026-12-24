@@ -33,6 +33,15 @@ async function reserve(lane:Lane,tokens:number,providerKey:string) {
     if(circuit.rowCount)throw new HttpError(503,'AI provider cooling down. Please retry later.')
     const clock=(await c.query("SELECT to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD') AS day, to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI') AS minute")).rows[0]
     const day='day:'+clock.day, minute='minute:'+clock.minute
+    // Bound background work across all replicas, even when a spectator leaves
+    // a tab open all day. Reuse the existing minute ledger under the same lock.
+    if(lane==='commentary'){
+      const hour=minute.slice(0,-2)
+      const {rows:[usage]}=await c.query(`SELECT coalesce(sum(requests),0)::int AS requests
+        FROM ai_usage_windows WHERE lane='commentary' AND window_key BETWEEN $1 AND $2`,[hour+'00',hour+'59'])
+      if(usage.requests>=Math.ceil(limits.commentary/24))
+        throw new HttpError(503,'Background AI allowance used for this hour.')
+    }
     const rows=(await c.query('SELECT * FROM ai_usage_windows WHERE window_key=ANY($1::text[])',[[day,minute]])).rows
     const daily=rows.filter(r=>r.window_key===day), perMinute=rows.filter(r=>r.window_key===minute)
     const sum=(rs:typeof rows,k:string)=>rs.reduce((n,r)=>n+Number(r[k]),0)
@@ -54,11 +63,11 @@ async function record(day:string,lane:Lane,status:string,providerKey:string,usag
     await c.query(`UPDATE ai_usage_windows SET input_tokens=input_tokens+$3,output_tokens=output_tokens+$4,
       failures=failures+$5,last_status=$6,updated_at=now() WHERE window_key=$1 AND lane=$2`,
       [day,lane,Math.max(0,Number(usage?.prompt_tokens)||0),Math.max(0,Number(usage?.completion_tokens)||0),Number(status!=='ok'),status])
-    if(status==='ok')await c.query('DELETE FROM ai_provider_state WHERE provider_key=$1',[providerKey])
+    if(status==='ok')await c.query('DELETE FROM ai_provider_state WHERE provider_key=$1 AND retry_after<=now()',[providerKey])
     else await c.query(`INSERT INTO ai_provider_state(provider_key,failures,retry_after,last_status)
       VALUES($1,1,now()+greatest(2,$3::int)*interval '1 second',$2)
       ON CONFLICT(provider_key) DO UPDATE SET failures=ai_provider_state.failures+1,
-      retry_after=now()+greatest(least(300,power(2,least(ai_provider_state.failures+1,8))::int),$3::int)*interval '1 second',
+      retry_after=greatest(ai_provider_state.retry_after,now()+greatest(least(300,power(2,least(ai_provider_state.failures+1,8))::int),$3::int)*interval '1 second'),
       last_status=$2,updated_at=now()`,[providerKey,status,retrySeconds])
   })
 }
@@ -76,7 +85,7 @@ export async function providerModel<T>(instruction:string,data:unknown,schema:z.
   let status='network_error', retrySeconds=0, usage: {prompt_tokens?:number;completion_tokens?:number}|undefined
   try {
     const response=await fetch(config.base+'/chat/completions',{method:'POST',
-      headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),redirect:'error',
+      headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json'},signal:AbortSignal.timeout(lane==='commentary'?10000:5000),redirect:'error',
       body:JSON.stringify({model:config.model,temperature:0,max_completion_tokens:max,
         ...(config.provider==='groq'&&config.model.startsWith('openai/gpt-oss-')?{reasoning_effort:'low'}:{}),
         response_format:{type:'json_object'},messages})})

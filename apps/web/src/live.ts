@@ -112,12 +112,14 @@ export function useLive(onNotice:(v:any)=>void) {
       if (!active) return
       if (!navigator.onLine) { schedule(); return }
       try {
+        const freshSnapshot=!current
         if (!current) {
           const snap=await api<MatchView & {balls:Ball[];ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot')
           if (!active) return
           const lines:Record<number,string>={},origins:Record<number,string>={},summaries:Record<number,any>={}
           for (const a of snap.ai) { if(a.kind==='commentary'){lines[a.seq]=a.result.text;origins[a.seq]=a.result.source} else summaries[a.seq]=a.result }
-          commit({...snap,lines,origins,summaries})
+          const {ai:_,...match}=snap
+          commit({...match,lines,origins,summaries})
         }
         const url=new URL('/ws',location.href); url.protocol=location.protocol==='https:'?'wss:':'ws:'
         url.searchParams.set('matchId','demo'); url.searchParams.set('since',String(current!.latestSeq))
@@ -149,7 +151,11 @@ export function useLive(onNotice:(v:any)=>void) {
               if(replayed)commit(current)
               caughtUp=true
               setStatus('Live')
-              void api<{ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot').then(snap=>{
+              // A complete cold snapshot already covers every event through this
+              // cursor. A replay or an unfinished job can race the handshake.
+              const needsRefresh=!freshSnapshot||replayed>0||current.balls.some(b=>
+                !current!.lines[b.seq]||(b.inningsDone&&!current!.summaries[b.seq]))
+              if(needsRefresh)void api<{ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot').then(snap=>{
                 if(!active||!current)return
                 const lines={...current.lines},origins={...current.origins},summaries={...current.summaries}
                 for(const a of snap.ai){if(a.kind==='commentary'){lines[a.seq]=a.result.text;origins[a.seq]=a.result.source}else summaries[a.seq]=a.result}
@@ -163,9 +169,9 @@ export function useLive(onNotice:(v:any)=>void) {
                     if(current)void save(current).catch(()=>{})
                   }
                 }).catch(()=>{if(active)setError('Recovery recap could not be loaded. It will be retried on reconnect.')})
-              } else {
+              } else if(away!==undefined) {
                 away=undefined
-                if(current)void save(current).catch(()=>{})
+                void save(current).catch(()=>{})
               }
             } else if (event.type==='commentary') {
               if(event.seq>current.latestSeq-240)commit({...current,lines:{...current.lines,[event.seq]:event.text},origins:{...current.origins,[event.seq]:event.source}})
@@ -189,7 +195,7 @@ export function useLive(onNotice:(v:any)=>void) {
     const online=()=>{clearTimeout(retry); if (!socket || socket.readyState===WebSocket.CLOSED) void connect()}
     window.addEventListener('offline',offline); window.addEventListener('online',online)
     void (async()=>{
-      try { const cached=await load(); if(cached&&active){away=beginRecovery(cached.recoveryCursor,cached.latestSeq);commit(cached)} } catch {}
+      try { const cached=await load(); if(cached&&active){away=beginRecovery(cached.recoveryCursor,cached.latestSeq);current=cached;setState(cached)} } catch {}
       if(active) await connect()
     })()
     return ()=>{active=false;clearTimeout(retry);socket?.close();window.removeEventListener('offline',offline);window.removeEventListener('online',online)}
