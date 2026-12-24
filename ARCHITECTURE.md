@@ -12,9 +12,17 @@ The browser, REST API and native WebSocket endpoint share one origin. A Node ser
 
 ## Delivery flow
 
+Idle replicas read the next database deadline and wait at most one second before rechecking. The writer still rechecks under the row lock. The ball insert supplies the exact timestamp and payload to the commentary job in one SQL statement with the score update. A single update settles all picks for the completed over. The hub reads ordered ball and notification batches together. Each worker process polls once when idle and claims more jobs up to its concurrency limit when work is available.
+
 The writer locks the match, checks the due time, reduces a generated delivery, inserts the next sequence, settles predictions and enqueues AI work in one transaction. After commit it notifies hubs. Each hub reads missing durable rows in order. A connecting socket buffers notifications before reading the high-water mark, replays through that mark and drains newer events. Periodic shared reconciliation repairs a missed final notification.
 
 The client persists public score and contiguous cursor together. On reconnect it pins the replay boundary and derives a recap from actual deliveries. Model calls never hold the match lock.
+
+## Fan reactions and exports
+
+`006_match_reactions.sql` adds a per-account choice for each match cycle. The server serializes changes with a separate advisory lock. It commits the vote and a public totals notification together. The WebSocket event contains only `type: reactions`, `cycleId`, `revision` and `counts`. The app ignores older revisions and refreshes the current choice with a no-store read on sign-in, return to live or window focus. Reactions never change the delivery cursor or chat limits.
+
+The share dialog holds a single immutable ball and optional final result. The browser draws the export locally. A `?ball=123` link uses the public evidence endpoint if the selected delivery is outside the cached window. Only positive safe integer cursors at or below the known high-water mark can open replay.
 
 ## Security and AI
 

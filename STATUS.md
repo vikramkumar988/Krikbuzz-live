@@ -1,6 +1,12 @@
 # Project status
 
-## Phases 1 and 2 on the original app
+## Phases 3 and 4 on the original app
+
+The [original app](http://localhost:58080/) runs the local build from `58ce82e`. Fan pulse, scorecard PNGs, delivery links and the match tour are available under the scoreboard. The two running containers were updated with their existing data. Rebuild the images from current source if recreating the containers. Azure is paused.
+
+The build, 41 tests, scoring oracle and five browser widths passed. Direct tests with 50 clients passed over both 30 and 100 balls. The mixed suite passed 22 of 25 checks. All 23 checks in the repeat without the Windows load probes passed. The separate Docker probe still had 50 late receipts out of 5,000 while other tests ran. Keep heavy-load latency and cadence open for validation on the intended host. See the [test conditions and results](evidence/phase34/README.md).
+
+## Earlier phases 1 and 2
 
 The original local app at [localhost:58080](http://localhost:58080/) now has prediction history and form, multilingual question presets, source labels, quick cheers and local voice commentary. **Insights** adds a selectable scoring chart, partnership and player figures, over replay and a report for the last match. See the [walkthrough](WALKTHROUGH.md) and [verification record](evidence/phase12/README.md).
 

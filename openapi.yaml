@@ -157,6 +157,51 @@ paths:
     get:
       responses:
         "200": {description: Current cycle rankings}
+  /api/matches/{id}/reactions:
+    parameters:
+      - {$ref: "#/components/parameters/MatchId"}
+    get:
+      security: [{}, {bearer: []}]
+      description: Current cycle counts, revision and the signed-in fan's choice. Anonymous requests receive null for mine.
+      responses:
+        "200": &reactionResult
+          description: Current fan pulse
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cycleId, revision, counts, mine]
+                properties:
+                  cycleId: {type: integer, minimum: 1}
+                  revision: {type: integer, minimum: 0}
+                  counts:
+                    type: object
+                    required: [fire, love, wow, nervous]
+                    additionalProperties: {type: integer, minimum: 0}
+                  mine: {enum: [fire, love, wow, nervous, null]}
+        "401": {description: Invalid session}
+        "404": {description: Match not found}
+    post:
+      security: [{bearer: []}]
+      description: Set one choice for the active match. Send null to withdraw. Repeating a choice is idempotent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [cycleId, reaction]
+              properties:
+                cycleId: {type: integer, minimum: 1, maximum: 2147483647}
+                reaction: {enum: [fire, love, wow, nervous, null]}
+      responses:
+        "200": *reactionResult
+        "400": {description: Invalid choice or cycle}
+        "401": {description: Sign in required}
+        "404": {description: Match not found}
+        "409": {description: Stale cycle}
+        "429": {description: Wait one second before changing a reaction}
   /api/matches/{id}/chat:
     parameters:
       - {$ref: "#/components/parameters/MatchId"}

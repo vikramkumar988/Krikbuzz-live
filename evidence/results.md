@@ -1,5 +1,9 @@
 # Zero-cost evaluation
 
+## Phases 3 and 4
+
+[Verification record](phase34/README.md) for `58ce82e`. The original app passed the [direct 50-client test](phase34/original-50x100.txt) with all 5,000 receipts within 212 ms, and the [browser tests](phase34/original-browser.txt) at five widths. The [mixed run](phase34/runs.json) passed 22 of 25 checks. All 23 checks in the [repeat run](phase34/recheck-runs.json) passed with the Windows load tests omitted. The [concurrent Docker run](phase34/docker-live-50x100.txt) missed the one-second target 50 times and recorded a 3,427 ms gap. The performance risk remains open.
+
 ## Phases 1 and 2
 
 The [verification record](phase12/README.md) separates the original app from the disposable local tests. It includes the initial timing failures, retests, [interactive chart](phase12/1440-momentum.png) and [mobile report](phase12/390-report.png). Production hosting and external provider calls were outside this run.

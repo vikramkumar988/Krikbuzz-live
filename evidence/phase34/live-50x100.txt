@@ -1,0 +1,17 @@
+{"clients":50,"balls":100,"deliveries":5000,"first":111,"last":210,"minMs":-910,"p95Ms":1689,"maxMs":2017,"worstSpreadMs":325,"maxBallGapMs":4610,"over1s":675}
+Replay checked 211 through 215
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: clock mismatch, synchronize both hosts
+    at file:///[workspace]/krikbuzz/checks/live.mjs:85:2 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.12.0

@@ -1,0 +1,1 @@
+PASS isolated Ask, chat boundary, prediction/first-wide race, worker leases, push subscription and opt-out, idle cadence and restart. Max idle gap 2408 ms. Provider fixture only.

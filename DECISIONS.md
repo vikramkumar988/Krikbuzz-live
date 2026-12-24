@@ -1,5 +1,11 @@
 # Decisions
 
+## Phases 3 and 4
+
+The owner selected live reactions and shareable match cards, followed by demo polish, performance and recovery checks. Use one editable reaction per signed-in account per simulated match. Four fixed choices avoid an unmoderated text channel. A change has a one-second cooldown. Retries with the same choice do not increment counts or publish a new event. Store a withdrawn reaction as null so old totals cannot reappear after the last vote is removed. Offline users can read saved scores and export a card, but cannot change reactions.
+
+Use an optional match tour with direct actions on the real feed. A card is a frozen public delivery, labelled as simulated. It never embeds account details, chat or credentials. The browser can download the image or open a device share sheet after an explicit click. The replay URL uses the current origin. There is no image upload, link shortener, external tracking or new paid dependency.
+
 ## Match analysis and replay
 
 Use the recorded batting runs and extras separately. The comparison chart uses legal deliveries on its horizontal axis. Wides and no-balls can increase the score at the same position. For a comparison after a specific over use the exact delivery completing that over. Show an unavailable comparison until both teams reach it. Define the most productive completed over by its runs, with ties, and make no claim about win probability.

@@ -1,5 +1,11 @@
 # Demo and code walkthrough
 
+## Quick tour
+
+Open **Tour** beside the four reaction buttons. Choose **Replay a moment**, then **Share this ball**. Call out the delivery number on the exported card and the advancing live score. Close the card and choose **Return to live**. In two profiles, choose a reaction on a signed-in profile and watch the other profile update. Select the same reaction again after one second to withdraw it. Each account contributes at most one reaction to the active simulated match.
+
+To show the finish, open **Insights → Last report → Share result**. A completed match must exist. On a local demo, use the PNG for another device and the replay link in a second tab on this computer.
+
 ## A 90-second demonstration
 
 1. Open the original app in two browser profiles. On the laptop, choose **Insights** and select a delivery on the chart. Play the over at 2×, pause and point out the live score still moving above it. Choose **Return to live**.

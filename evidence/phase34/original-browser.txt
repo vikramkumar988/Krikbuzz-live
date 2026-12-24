@@ -1,0 +1,10 @@
+PASS 390 last match report and final scorecard
+PASS 390 guest sign-in, tour, replay, share, chart, Ask, viewport fit, frozen PNG and replay link
+PASS 1440 last match report and final scorecard
+PASS 1440 guest sign-in, tour, replay, share, chart, Ask, viewport fit, frozen PNG and replay link
+PASS 320 last match report and final scorecard
+PASS 320 guest sign-in, tour, replay, share, chart, Ask, viewport fit
+PASS 768 last match report and final scorecard
+PASS 768 guest sign-in, tour, replay, share, chart, Ask, viewport fit
+PASS 1024 last match report and final scorecard
+PASS 1024 guest sign-in, tour, replay, share, chart, Ask, viewport fit

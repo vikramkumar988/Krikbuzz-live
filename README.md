@@ -4,6 +4,12 @@ A simulated five-over cricket match centre with a durable live feed, reconnect r
 
 ## Watching the match
 
+**Tour** opens a guide to the latest highlight, scoring chart, prediction form, questions and last result. On small screens look for the compass beside the reactions. The guide uses the current simulation and never advances it manually.
+
+**Fan pulse** shows one active reaction per signed-in account for the current match. Choose a different face to change it, or tap your selection to remove it. Totals update on the live connection. When a new match begins, the counters restart at zero.
+
+**Share** freezes the latest recorded score. Open a delivery and choose **Share this ball** for an earlier moment, or choose **Insights → Last report → Share result**. Download the 1200 × 675 PNG, copy the score, or copy a replay link. Supported browsers also offer a system share sheet. A localhost link is useful on the host computer. For other devices, use the PNG until hosting is enabled.
+
 Open **Insights** for the cumulative run chart, current stand, scoring rates and individual player figures. Touch a point or select an innings and use the arrow keys on the slider. **Replay** opens the selected delivery and its over. Use the step buttons, speed selector or delivery chips, then choose **Return to live**. You can also enter a delivery number under **Jump to a recorded delivery**. **Last report** covers the last completed simulated match.
 
 **Listen** reads the latest ball and then new live deliveries using an installed English browser voice. It stops on disconnection, when inspecting a previous delivery or when starting voice input. No paid speech service is needed.
