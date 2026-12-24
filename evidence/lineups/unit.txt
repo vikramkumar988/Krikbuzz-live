@@ -1,0 +1,69 @@
+
+> krikbuzz-live@1.0.0 test
+> tsx --test tests/*.test.ts && node --test tests/azure-plan.test.mjs
+
+✔ provider fails closed and validates structured responses (359.0012ms)
+✔ factual fallback uses recorded outcomes (6.6631ms)
+✔ targeted abuse is rejected before the provider is called (1.3224ms)
+✔ extras, free hits, attribution and strike rotation (49.4239ms)
+✔ winning extra and all-out close immediately (3.608ms)
+✔ recovery fixture preserves the pinned range through the next ball (24.1184ms)
+✔ prediction scoring boundaries and opening on an extra (14.0434ms)
+✔ 100 seeded simulations preserve player figures, strike, totals and replay (11691.3993ms)
+✔ late votes and earlier match totals cannot overwrite the current pulse (14.6172ms)
+✔ only a positive safe delivery number opens a shared replay (6.9632ms)
+✔ a score export uses the recorded extras, actors, match and frozen sequence (6.1971ms)
+✔ offline grammar covers the required questions and rejects unsupported instructions (27.4628ms)
+✔ compatible fixture rejects remote URLs and provider failures are explicit (344.0537ms)
+✔ Groq stays disabled until the free plan is explicitly verified (7.0689ms)
+✔ headlines use actual player attribution and ignore dots and ordinary extras (22.1884ms)
+✔ the score threshold is crossed once and resets at the innings break (6.7829ms)
+✔ chase and result headlines keep the closing delivery even when a cycle rolls over (60.6176ms)
+✔ reconnected and new tabs agree at a cursor, excluding superseded and future deliveries (48.8026ms)
+✔ a hat-trick needs three successive wickets from one bowler (8.5938ms)
+✔ a boundary crossing a team milestone keeps its no-ball attribution (7.0656ms)
+✔ history streams bounded batches through a fixed high-water mark (16.2029ms)
+✔ history refuses missing or reordered durable rows (6.493ms)
+✔ a stand includes extras but no runs from the previous pair (66.2648ms)
+✔ compare completed overs by legal ball, separate innings, ignore later wides (116.7187ms)
+✔ prediction metrics exclude void and pending, count exact streaks newest first (4.1771ms)
+✔ analysis accepts exact questions and declines unsupported qualifiers (72.0581ms)
+✔ commentary uses recorded players, outcome and only the corresponding score (47.4654ms)
+✔ moderation blocks directed insults and only accepts narrow fallback phrases (73.8083ms)
+✔ the sixth legal ball remains on screen until another delivery arrives (53.2432ms)
+✔ extras do not use a circle for a legal delivery and over totals survive a short history (6.852ms)
+✔ last over stays attached to its own innings and match even on early endings (51.5818ms)
+✔ lineups use the correct batting and bowling innings for all 22 players (9.162ms)
+✔ chase switches batting order and a new game clears player history (24.0192ms)
+✔ production configuration rejects missing, local and mismatched credentials (28.499ms)
+✔ AI budget reserves atomically before a call and rejects exhausted limits (5.5645ms)
+✔ private Redis references are encoded without overriding an existing URL (4.1694ms)
+✔ recovery retains the original cursor through a second disconnect and reload (6.8349ms)
+✔ fresh visits and reconnects without new deliveries do not claim a recap (0.6376ms)
+✔ replay handoff before-high (8.3471ms)
+✔ replay handoff after-high (0.89ms)
+✔ replay handoff mid-read (0.8354ms)
+✔ replay handoff drain (0.5942ms)
+✔ replay handoff live (0.8331ms)
+✔ future cursor and missing durable rows fail closed (2.1945ms)
+✔ committed local deliveries never jump a gap or duplicate a racing poll (24.0703ms)
+✔ a committed delivery is serialized once for 50 active sockets (3.0283ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13348.8229
+✔ 42-day estimate includes traffic and contingency without double counting (3.9383ms)
+✔ parameter checks reject placeholders and public SSH ranges (30.0635ms)
+✔ template keeps data services private and limits inbound ports (6.5022ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 311.3271

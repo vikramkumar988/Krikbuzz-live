@@ -4,6 +4,10 @@ A simulated five-over cricket match centre with a durable live feed, reconnect r
 
 ## Watching the match
 
+Open **Players** or tap a team name to see the playing XI. Both teams sit side by side on wider screens. Use the team switcher on phones. Tap a name in the lineup or under the score for batting and bowling figures. If a recent delivery features that player as striker or bowler, the player panel links to its replay.
+
+After the sixth legal ball, the dashboard keeps all the deliveries and the over total visible until the next delivery arrives. Wides and no-balls get their own markers. Tap any filled circle to replay that ball. At an innings change, the strip identifies the side that just finished batting while the main score advances.
+
 The scoreboard shows batting progress and counts down the last over. A live boundary, wicket, hat-trick, milestone, innings break or result appears briefly over the stadium. Tap the effect to dismiss it. Use **Highlights** to inspect a recorded event later. The effects respect the device's reduced motion setting.
 
 After reconnecting, open **Back live** to see missed runs, wickets, boundaries and legal balls. Choose **Replay missed balls** to watch in order or tap a particular ball. For a long absence the replay covers one page at a time. **Ask about these balls** uses the full recovered range. In the Ask tab, choose the latest ball to pin a question to that delivery.

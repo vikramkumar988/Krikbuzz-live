@@ -1,8 +1,14 @@
 # Project status
 
-## Phases 5 and 6 on the original app
+## Playing XIs, sixth delivery and light theme
 
-Open [Krikbuzz Live](http://localhost:58080/) and refresh once if the previous shell is still open. Build `e17bd96` serves the updated scoreboard, latest-ball questions, prediction results, leaderboard, event effects, missed-ball playback, interactive scoring chart and match report. The local replicas share the existing data and migration 007. Rebuild from the current source before recreating either container. Azure remains paused.
+Open [Krikbuzz Live](http://localhost:58080/) and refresh once if the existing tab still shows the old controls. Tap **Players**, a team name or a live player. The completed over stays in view until the next delivery. The two local frontends use build `04fd0b6` with the same backend, database and migration 007. Rebuild from source before recreating the containers. Azure remains paused.
+
+[Verification and screenshots](evidence/lineups/README.md) cover both XIs, player figures, the light theme, extras and over transitions. The [23 local regression checks](evidence/lineups/runs.json) on `b912e5a` passed. The final player wording and reload assertions were checked with a fresh build, 49 tests, the scoring oracle and browser tests.
+
+## Earlier phases 5 and 6
+
+Build `e17bd96` introduced the updated scoreboard, latest-ball questions, prediction results, leaderboard, event effects, missed-ball playback, interactive scoring chart and match report.
 
 The build, 44 tests, scoring comparison and [25 local checks](evidence/phase56/runs.json) passed. The [original app](evidence/phase56/original-live-50x100.txt) delivered 5,000 updates with a maximum latency of 97 ms. [Over four hours](evidence/phase56/original-check-ready.txt), the longest saved interval was 2,265 ms. The [mixed run](evidence/phase56/live-50x100.txt) passed with an isolated browser context per scenario and one shared Edge process. The [repeat with separate Edge launches](evidence/phase56/standalone-live-50x100.txt) also met the deadlines. Its worst receipt was 964 ms. An offline reload timed out. After correcting the service-worker readiness check, [six consecutive reloads](evidence/phase56/original-offline.txt) passed against the original app. The [23 non-load checks](evidence/phase56/recheck-runs.json) passed with the stronger worker checks and three more reloads. See [all test conditions, failures and retests](evidence/phase56/README.md).
 

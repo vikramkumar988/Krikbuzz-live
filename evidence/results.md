@@ -1,5 +1,17 @@
 # Zero-cost evaluation
 
+## Playing XIs and over completion
+
+See the [browser evidence and screenshots](lineups/README.md). The original guest runs use the simulator on port 58080. The controlled run serves the compiled frontend with scripted match data.
+
+| Rubric ID | Scenario | Expected | Observed | Environment | Commit | Command | Artifact | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| M2, M3 | Live sixth delivery | Show the last marker, score and correct remaining circles | All 12 frames matched. #54064 showed 2 and #54070 showed 0 | Original app, 390 px Edge | b912e5a | `node tools/live-ui-check.mjs` | [Native deliveries](lineups/live.txt) | Local pass |
+| M1–M6, engineering | Local regression suite | Preserve earlier features | 23 checks passed including three offline reloads. Load probes omitted | Disposable PostgreSQL, Redis and local AI fixture | b912e5a | `EVAL_QUICK=1 PWA_REPEATS=3 node tools/evaluate-local.mjs` | [Runs](lineups/runs.json) | Local pass |
+| M2, engineering | Over boundaries, early results and player statistics | Preserve legal count and assign figures to the correct side | 46 app tests and 3 planning tests passed. Oracle matched all prefixes and 18 outcomes | Local Node | 04fd0b6 | `npm.cmd test`, `node tools/check-oracle.mjs` | [Tests](lineups/unit.txt), [oracle](lineups/oracle.txt) | Local pass |
+| UX | Sixth ball, extras, player detail and replay | 19 runs on eight events, one row, reload restores final ball | All five widths passed, including a 390 px page reload | Controlled Edge | 04fd0b6 | `node tools/lineup-browser-check.mjs` | [Browser](lineups/fixture.txt) | Fixture pass |
+| UX, M3 | Final app on the original address | Both rosters, browser interaction and live score match | Five widths passed. All 12 scores matched and both final balls displayed 1. Maximum delay 65 ms | Local Edge | 04fd0b6 | `node tools/lineup-browser-check.mjs --original`, `node tools/live-ui-check.mjs` | [Players](lineups/final-original.txt), [live](lineups/final-live.txt) | Local pass |
+
 ## Phases 5 and 6
 
 See the [verification record](phase56/README.md) for the original local app, isolated infrastructure, retest conditions and visual examples. The previous failed samples remain below.

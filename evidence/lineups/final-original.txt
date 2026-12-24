@@ -1,0 +1,5 @@
+PASS original guest 390 both XIs, active trio, keyboard, player shortcuts and themes
+PASS original guest 1440 both XIs, active trio, keyboard, player shortcuts and themes
+PASS original guest 320 both XIs, active trio, keyboard, player shortcuts and themes
+PASS original guest 768 both XIs, active trio, keyboard, player shortcuts and themes
+PASS original guest 1024 both XIs, active trio, keyboard, player shortcuts and themes

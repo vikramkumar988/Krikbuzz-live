@@ -1,5 +1,13 @@
 # Decisions
 
+## Playing XIs, the last delivery and light mode
+
+The server advances the next over when the sixth legal ball is recorded. Using that new number for the circles immediately hid the sixth ball. The dashboard now selects the last delivery's match, innings and over. It keeps the completed row until a new delivery arrives, with no timer or scoring change. The score, current bowler and prediction window continue to follow the live match. A chase or all-out can close the row early. Extras get their own markers. An ellipsis flags truncated history and the innings record supplies the full over total.
+
+The simulator supplies both playing XIs. Use its batting order, bowling rotation and live figures. Show initials on team shirts and link only to recorded deliveries from the same match. The feed supplies no captain, keeper, portraits or career records. No additional network calls or external sports subscriptions are needed to populate the lineup.
+
+The light theme uses a deep teal header, a pale green background, white content panels and gold highlights. Keep the stadium dark for legibility. The compact mobile layout shows one team at a time and leaves room for the delivery strip.
+
 ## Phases 5 and 6
 
 Keep the existing React app, API and local addresses. Use the installed fonts, SVG team crests and CSS motion. Show a brief, dismissible effect only when a new event arrives after replay completes on a visible live tab. Preserve a readable headline after it clears. Reduced motion keeps the text and skips animation. A result or innings change takes precedence on the final ball. A hat-trick needs three successive wickets by the same bowler in one innings within the available highlight window. The simulator records every dismissal as a bowler wicket. An ordinary delivery by that bowler, including a wide, breaks the streak.

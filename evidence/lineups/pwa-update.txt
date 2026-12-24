@@ -1,0 +1,13 @@
+Cached paths [
+  '/',
+  '/icon.svg',
+  '/stadium.svg',
+  '/manifest.webmanifest',
+  '/assets/index-BojFMbF5.js',
+  '/assets/index-BVQgxCSw.css'
+]
+PASS stalled navigation served from the updated shell after 2420 ms
+PASS offline reload 1 loaded cached JavaScript and cursor 114
+PASS offline reload 2 loaded cached JavaScript and cursor 114
+PASS offline reload 3 loaded cached JavaScript and cursor 115
+PASS service-worker version update, old cache removal, offline reload and reconnect
