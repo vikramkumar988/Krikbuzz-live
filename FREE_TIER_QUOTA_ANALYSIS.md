@@ -2,7 +2,7 @@
 
 The [Groq rate-limit documentation](https://console.groq.com/docs/rate-limits) listed `openai/gpt-oss-20b` at 10 requests/minute, 100 requests/day, 8,000 tokens/minute and 200,000 tokens/day when checked. These are planning figures. The account console is authoritative and limits can change.
 
-At a 2.4-second delivery interval the simulator produces approximately 36,000 deliveries/day. One model request per ball would require 360 times the listed daily request quota, before Ask or moderation. Even 50 spectators must not multiply that demand. The implementation cannot guarantee a distinct live LLM completion for every delivery on this free plan.
+At the default two-second interval the simulator produces approximately 43,200 deliveries/day. One model request per ball would require 432 times the listed daily request quota, before Ask or moderation. Even 50 spectators must not multiply that demand. The implementation cannot guarantee a distinct live LLM completion for every delivery on this free plan.
 
 The default local limits are 100 requests/day total, split into 40 commentary, 30 Ask and 30 moderation. The shared PostgreSQL reservation also caps traffic at 8 requests/minute, 7,000 reserved tokens/minute and 180,000 reserved tokens/day. Reservations include UTF-8 input bytes and maximum output allowance, so they can be more restrictive than actual token use. Failed requests consume a reservation. Windows use UTC and are shared by all instances. The provider can still impose stricter limits or return 429.
 

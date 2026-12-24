@@ -1,8 +1,14 @@
 # Project status
 
-## Phases 3 and 4 on the original app
+## Phases 5 and 6 on the original app
 
-The [original app](http://localhost:58080/) runs the local build from `58ce82e`. Fan pulse, scorecard PNGs, delivery links and the match tour are available under the scoreboard. The two running containers were updated with their existing data. Rebuild the images from current source if recreating the containers. Azure is paused.
+Open [Krikbuzz Live](http://localhost:58080/) and refresh once if the previous shell is still open. Build `e17bd96` serves the updated scoreboard, latest-ball questions, prediction results, leaderboard, event effects, missed-ball playback, interactive scoring chart and match report. The local replicas share the existing data and migration 007. Rebuild from the current source before recreating either container. Azure remains paused.
+
+The build, 44 tests, scoring comparison and [25 local checks](evidence/phase56/runs.json) passed. The [original app](evidence/phase56/original-live-50x100.txt) delivered 5,000 updates with a maximum latency of 97 ms. [Over four hours](evidence/phase56/original-check-ready.txt), the longest saved interval was 2,265 ms. The [mixed run](evidence/phase56/live-50x100.txt) passed with an isolated browser context per scenario and one shared Edge process. The [repeat with separate Edge launches](evidence/phase56/standalone-live-50x100.txt) also met the deadlines. Its worst receipt was 964 ms. An offline reload timed out. After correcting the service-worker readiness check, [six consecutive reloads](evidence/phase56/original-offline.txt) passed against the original app. The [23 non-load checks](evidence/phase56/recheck-runs.json) passed with the stronger worker checks and three more reloads. See [all test conditions, failures and retests](evidence/phase56/README.md).
+
+## Earlier phases 3 and 4
+
+The [original app](http://localhost:58080/) previously ran build `58ce82e`. Fan pulse, scorecard PNGs, delivery links and the match tour are available under the scoreboard. The two running containers were updated with their existing data. Rebuild the images from current source if recreating the containers. Azure is paused.
 
 The build, 41 tests, scoring oracle and five browser widths passed. Direct tests with 50 clients passed over both 30 and 100 balls. The mixed suite passed 22 of 25 checks. All 23 checks in the repeat without the Windows load probes passed. The separate Docker probe still had 50 late receipts out of 5,000 while other tests ran. Keep heavy-load latency and cadence open for validation on the intended host. See the [test conditions and results](evidence/phase34/README.md).
 

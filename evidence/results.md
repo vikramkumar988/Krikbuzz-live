@@ -1,5 +1,31 @@
 # Zero-cost evaluation
 
+## Phases 5 and 6
+
+See the [verification record](phase56/README.md) for the original local app, isolated infrastructure, retest conditions and visual examples. The previous failed samples remain below.
+
+| Rubric ID | Scenario | Expected | Observed | Environment | Commit | Command | Artifact | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| M3 | Intermediate mixed run | Every delivery within 1 s and gap at most 3 s | Max 342 ms, gap 3,296 ms | Local Windows + Docker | 1099929 | `node tools/evaluate-local.mjs` | [Probe](phase56/intermediate-live-50x100.txt) | failed |
+| M2, M4 | Concurrent writers and settlement | Commit one due event and all intentional simulations | One of eight won, six explicit writes committed in sequence | Disposable PostgreSQL | e17bd96 | `node tools/domain-proof-check.mjs` | [Results](phase56/domain-proof.txt) | local pass |
+| M3 | Recover 205 missed balls | Contiguous replay with bounded snapshots, forward and backward paging | Seven intermediate saves and final cursor, three pages | Local Edge, PostgreSQL | 97c42ef | `TEST_LONG_REPLAY=1 node tools/domain-proof-check.mjs` | [Replay](phase56/long-replay.txt) | local pass |
+| M3 | 50 × 30 | No receipt over 1 s, max 3 s ball gap | 1,500 receipts, max 67 ms, gap 2,015 ms | Local Windows + Docker | e17bd96 | `node tools/evaluate-local.mjs` | [Probe](phase56/live-50x30.txt) | local pass |
+| M3 | Earlier run with separate Edge starts | No late receipts or excessive gaps | 0 late, gap 3,319 ms | Local Windows + Docker | 97c42ef | `node tools/evaluate-local.mjs` | [Probe](phase56/cold-live-50x100.txt) | failed |
+| M3 | 50 × 100, original app | Ordered and within limits | 5,000 receipts, max 97 ms, gap 2,006 ms, replay passed | Local Docker | 97c42ef | `node krikbuzz/checks/live.mjs http://127.0.0.1:58080 50 100` | [Probe](phase56/original-live-50x100.txt) | local pass |
+| M3 | 50 × 100 plus browser checks | Ordered and within limits | 5,000 receipts, max 49 ms, gap 2,030 ms, replay passed | Windows + Docker, shared browser process | e17bd96 | `node tools/evaluate-local.mjs` | [Probe](phase56/live-50x100.txt) | local pass |
+| M3 | Saved intervals on original host | At most 3 s each | 7,250 intervals, max 2,265 ms | Local Docker | 97c42ef backend | Read `balls.payload.recordedAtMs` for sequences 45718 to 52968 | [Readout](phase56/original-check-ready.txt) | local pass |
+| M3 | 50 × 100 plus separate Edge launches | Ordered and within limits | 5,000 receipts, max 964 ms, gap 2,904 ms, replay passed | Windows + Docker | e17bd96 | `EVAL_COLD_BROWSER=1 node tools/evaluate-local.mjs` | [Probe](phase56/standalone-live-50x100.txt) | local pass |
+| PWA | Separate browser starts | Offline scoreboard after service-worker update | Stalled navigation passed, scoreboard wait timed out | Edge | e17bd96 | `node tools/pwa-update-check.mjs <local-url>` | [Timeout](phase56/standalone-pwa-update.txt) | failed |
+| PWA | Wait for actual worker activation, shell assets and score cursor | Six offline reloads with cached JS and a scoreboard | All six reloaded and reconnected | Edge + original local backend | 1e6a631 | `PWA_REPEATS=6 node tools/pwa-update-check.mjs http://127.0.0.1:58080` | [Retest](phase56/original-offline.txt) | local pass |
+| UX | Live effects, reduced motion and scorecard | Correct sequence, dismissal and innings transition | Four widths passed | Edge fixture | e17bd96 | `node tools/presentation-check.mjs <local-url>` | [Presentation](phase56/presentation.txt) | fixture only |
+| M3, UX | Interrupted replay | Preserve original cursor and offer scoped Ask | Offline reload, replay controls and range passed | Edge + local server | e17bd96 | `node tools/recovery-browser-check.mjs <local-url>` | [Recovery](phase56/recovery-browser.txt) | local pass |
+| UX | Original app feed | 12 successive scores and overs agree with socket | Matched, max 136 ms to next frame callback | Edge at 390 px | e17bd96 | `node tools/live-ui-check.mjs` | [Sample](phase56/original-live-ui.txt) | local pass |
+| UX | Original app interactions | Chart, pinned replay, controls, guest sign-in and share at five widths | All five widths passed | Edge | e17bd96 | `node tools/original-app-check.mjs` and `node tools/fan-browser.mjs` | [Charts](phase56/original-insights.txt), [Fan zone](phase56/original-browser.txt) | local pass |
+| PWA | Initial update | Offline reload after update | Navigation exceeded 30 s | Edge | 97c42ef | `node tools/pwa-update-check.mjs <local-url>` | [Timeout](phase56/cold-pwa-update.txt) | failed |
+| PWA | Updated shell and stalled navigation | Cached shell, offline and reconnect | Stalled navigation loaded in 2,307 ms, offline and reconnect passed | Edge | e17bd96 | `node tools/pwa-update-check.mjs <local-url>` | [Retest](phase56/pwa-update.txt) | local pass |
+| PWA, UX | Corrected cache, cursor and notification checks | All 23 non-load checks pass | 23 passed with three additional offline reloads. Notifications were synthetic | Edge + local evaluation services | 1e6a631 | `EVAL_QUICK=1 PWA_REPEATS=3 node tools/evaluate-local.mjs` | [Results](phase56/recheck-runs.json), [reloads](phase56/recheck-pwa-update.txt), [notifications](phase56/recheck-push-fixture.txt) | local pass |
+| M3 | Public load and recovery | Hosted HTTPS and WSS | Azure postponed | Public | e17bd96 | Pending authorization | — | blocked |
+
 ## Phases 3 and 4
 
 [Verification record](phase34/README.md) for `58ce82e`. The original app passed the [direct 50-client test](phase34/original-50x100.txt) with all 5,000 receipts within 212 ms, and the [browser tests](phase34/original-browser.txt) at five widths. The [mixed run](phase34/runs.json) passed 22 of 25 checks. All 23 checks in the [repeat run](phase34/recheck-runs.json) passed with the Windows load tests omitted. The [concurrent Docker run](phase34/docker-live-50x100.txt) missed the one-second target 50 times and recorded a 3,427 ms gap. The performance risk remains open.

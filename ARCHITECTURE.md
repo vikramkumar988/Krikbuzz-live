@@ -12,11 +12,11 @@ The browser, REST API and native WebSocket endpoint share one origin. A Node ser
 
 ## Delivery flow
 
-Idle replicas read the next database deadline and wait at most one second before rechecking. The writer still rechecks under the row lock. The ball insert supplies the exact timestamp and payload to the commentary job in one SQL statement with the score update. A single update settles all picks for the completed over. The hub reads ordered ball and notification batches together. Each worker process polls once when idle and claims more jobs up to its concurrency limit when work is available.
+The default simulator interval is two seconds. Each replica reads the remaining database time and waits using a monotonic timer. It prepares a candidate delivery with the pure reducer, then calls `append_delivery` from migration 007. PostgreSQL locks the match and checks the expected sequence and deadline. A competing replica with stale input cannot create duplicate work. An intentional administrator delivery retries with the newer match. Worker polling is independent of the writer.
 
-The writer locks the match, checks the due time, reduces a generated delivery, inserts the next sequence, settles predictions and enqueues AI work in one transaction. After commit it notifies hubs. Each hub reads missing durable rows in order. A connecting socket buffers notifications before reading the high-water mark, replays through that mark and drains newer events. Periodic shared reconciliation repairs a missed final notification.
+The database timestamps the delivery under lock and atomically commits the ball, match state, prediction settlement and jobs. The winning writer encodes the committed frame once for its local audience and starts a Redis notification without waiting before scheduling the next tick. Hubs reconcile missing sequences against PostgreSQL. A connecting socket buffers notifications before reading the high-water mark, replays through that mark and drains newer events.
 
-The client persists public score and contiguous cursor together. On reconnect it pins the replay boundary and derives a recap from actual deliveries. Model calls never hold the match lock.
+The client persists public score and contiguous cursor together. Every replayed delivery passes through the reducer. The UI and IndexedDB receive the first replayed ball, every 32nd ball and the final state on completion or interruption. An abrupt exit can repeat work from the last checkpoint. The original recovery cursor remains until the full recap is available. On reconnect it pins the replay boundary and derives a recap from actual deliveries. Model calls never hold the match lock.
 
 ## Fan reactions and exports
 
@@ -53,7 +53,7 @@ The simulator derives outcomes from a reproducible integer generator using the s
 
 ## HTTP and WebSocket flow
 
-The browser obtains a consistent match snapshot on its first visit. Returning browsers load the atomic public snapshot and cursor from IndexedDB. The server registers a socket in buffering mode, reads the durable high-water sequence, sends ordered batches through that sequence, emits a replay boundary and drains buffered balls. The client rejects gaps and applies the same pure reducer. A 100 ms shared hub poll repairs missed notifications, including the final event after a crash. Redis pub/sub provides wake-ups across instances. Slow sockets are closed so they can recover from the durable cursor.
+The browser obtains a consistent match snapshot on its first visit. Returning browsers load the atomic public snapshot and cursor from IndexedDB. The server registers a socket in buffering mode, reads the durable high-water sequence, sends ordered batches through that sequence, emits a replay boundary and drains buffered balls. The client rejects gaps and applies the same pure reducer. A 200 ms shared hub poll repairs missed notifications, including the final event after a crash. Redis pub/sub provides wake-ups across instances. Slow sockets are closed so they can recover from the durable cursor.
 
 ```text
 writer -> lock match -> insert ball + state + jobs -> commit
@@ -75,4 +75,4 @@ The default Compose stack runs one app, PostgreSQL and Redis. The replicas profi
 
 The protected diagnostics screen reads a validated historical probe report from `evidence/probe-report.json`. Compose mounts this file read-only. Other deployments can set `PROBE_REPORT_PATH` to a mounted report. The screen labels the report with its source commit and run time.
 
-The PWA caches versioned public assets and stores public score state in IndexedDB. It never caches authenticated API responses. Push uses VAPID and a durable wicket job. The service worker deduplicates notifications by sequence. Device delivery and microphone behavior depend on browser support and permission.
+The PWA caches versioned public assets and stores public score state in IndexedDB. When a cached shell exists, it uses it on offline navigation, server errors or a network stall longer than 2.2 seconds. It never caches authenticated API responses. Push uses VAPID and a durable wicket job. The service worker deduplicates notifications by sequence. Device delivery and microphone behavior depend on browser support and permission.

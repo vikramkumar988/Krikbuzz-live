@@ -1,0 +1,207 @@
+{
+  "commit": "e17bd96691c0279de00964291ad358b3799d697f",
+  "browserMode": "standalone or disabled",
+  "environment": "local PostgreSQL, two app instances, local Redis; AI provider fixture",
+  "results": [
+    {
+      "label": "domain-proof",
+      "command": "node tools/domain-proof-check.mjs",
+      "startedAt": "2026-12-24T10:38:19.801Z",
+      "durationMs": 40715,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "reactions",
+      "command": "node tools/reactions-check.mjs http://127.0.0.1:4139 http://127.0.0.1:4140",
+      "startedAt": "2026-12-24T10:39:21.196Z",
+      "durationMs": 3994,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "fan-browser",
+      "command": "node tools/fan-browser.mjs http://127.0.0.1:4139",
+      "startedAt": "2026-12-24T10:39:25.190Z",
+      "durationMs": 54720,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "oracle-self",
+      "command": "node krikbuzz/checks/oracle.mjs",
+      "startedAt": "2026-12-24T10:40:19.912Z",
+      "durationMs": 341,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "free-ai",
+      "command": "node tools/free-ai-check.mjs",
+      "startedAt": "2026-12-24T10:40:20.255Z",
+      "durationMs": 7038,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "roles",
+      "command": "node tools/roles-check.mjs",
+      "startedAt": "2026-12-24T10:40:27.295Z",
+      "durationMs": 14496,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "ai-budget",
+      "command": "node tools/ai-budget-check.mjs",
+      "startedAt": "2026-12-24T10:40:41.792Z",
+      "durationMs": 655,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "db-recovery",
+      "command": "node tools/db-recovery-check.mjs http://127.0.0.1:4139 http://127.0.0.1:4140",
+      "startedAt": "2026-12-24T10:40:42.448Z",
+      "durationMs": 3116,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "contract",
+      "command": "node tools/contract-check.mjs http://127.0.0.1:4139",
+      "startedAt": "2026-12-24T10:40:45.565Z",
+      "durationMs": 1280,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "disabled-ai",
+      "command": "node tools/contract-check.mjs http://127.0.0.1:4141",
+      "startedAt": "2026-12-24T10:40:46.846Z",
+      "durationMs": 1645,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "isolation",
+      "command": "node tools/evaluator-regression.mjs http://127.0.0.1:4139 http://127.0.0.1:4140",
+      "startedAt": "2026-12-24T10:40:48.491Z",
+      "durationMs": 2993,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "fixture-ai",
+      "command": "node tools/ai-fixture-check.mjs http://127.0.0.1:4139",
+      "startedAt": "2026-12-24T10:40:51.484Z",
+      "durationMs": 11509,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "redis",
+      "command": "tools/redis-repair-check.mjs via evaluate-local",
+      "startedAt": "2026-12-24T10:41:02.994Z",
+      "durationMs": 8110,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "public",
+      "command": "node krikbuzz/checks/public.mjs http://127.0.0.1:4139",
+      "startedAt": "2026-12-24T10:41:11.106Z",
+      "durationMs": 7147,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "live-50x30",
+      "command": "node krikbuzz/checks/live.mjs http://127.0.0.1:4139 50 30",
+      "startedAt": "2026-12-24T10:41:18.253Z",
+      "durationMs": 72846,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "browser",
+      "command": "node tools/browser-check.mjs http://127.0.0.1:4141",
+      "startedAt": "2026-12-24T10:42:31.192Z",
+      "durationMs": 53981,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "presentation",
+      "command": "node tools/presentation-check.mjs http://127.0.0.1:4141",
+      "startedAt": "2026-12-24T10:43:25.182Z",
+      "durationMs": 44081,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "responsive",
+      "command": "node tools/design-interaction-check.mjs",
+      "startedAt": "2026-12-24T10:44:09.264Z",
+      "durationMs": 24445,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "voice-fixture",
+      "command": "node tools/voice-browser-check.mjs http://127.0.0.1:4141",
+      "startedAt": "2026-12-24T10:44:33.711Z",
+      "durationMs": 14136,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "push-fixture",
+      "command": "node tools/push-browser-check.mjs http://127.0.0.1:4141",
+      "startedAt": "2026-12-24T10:44:47.847Z",
+      "durationMs": 11464,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "recovery-browser",
+      "command": "node tools/recovery-browser-check.mjs http://127.0.0.1:4141",
+      "startedAt": "2026-12-24T10:44:59.312Z",
+      "durationMs": 22649,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "live-50x100",
+      "command": "node krikbuzz/checks/live.mjs http://127.0.0.1:4139 50 100",
+      "startedAt": "2026-12-24T10:42:31.107Z",
+      "durationMs": 211869,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "pwa-update",
+      "command": "node tools/pwa-update-check.mjs http://127.0.0.1:4141",
+      "startedAt": "2026-12-24T10:45:21.961Z",
+      "durationMs": 42912,
+      "exitCode": 1,
+      "status": "failed"
+    },
+    {
+      "label": "delivery-fault-browser",
+      "command": "node tools/delivery-fault-browser-check.mjs http://127.0.0.1:4141",
+      "startedAt": "2026-12-24T10:46:04.874Z",
+      "durationMs": 14218,
+      "exitCode": 0,
+      "status": "local pass"
+    },
+    {
+      "label": "insights",
+      "command": "node tools/insights-check.mjs",
+      "startedAt": "2026-12-24T10:46:19.095Z",
+      "durationMs": 72684,
+      "exitCode": 0,
+      "status": "local pass"
+    }
+  ]
+}

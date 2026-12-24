@@ -4,6 +4,12 @@ A simulated five-over cricket match centre with a durable live feed, reconnect r
 
 ## Watching the match
 
+The scoreboard shows batting progress and counts down the last over. A live boundary, wicket, hat-trick, milestone, innings break or result appears briefly over the stadium. Tap the effect to dismiss it. Use **Highlights** to inspect a recorded event later. The effects respect the device's reduced motion setting.
+
+After reconnecting, open **Back live** to see missed runs, wickets, boundaries and legal balls. Choose **Replay missed balls** to watch in order or tap a particular ball. For a long absence the replay covers one page at a time. **Ask about these balls** uses the full recovered range. In the Ask tab, choose the latest ball to pin a question to that delivery.
+
+The prediction panel shows the latest settled pick and points. The top three ranks have distinct medal colours and a numeric rank. The AI panel labels the answer source and links to recorded deliveries when available.
+
 **Tour** opens a guide to the latest highlight, scoring chart, prediction form, questions and last result. On small screens look for the compass beside the reactions. The guide uses the current simulation and never advances it manually.
 
 **Fan pulse** shows one active reaction per signed-in account for the current match. Choose a different face to change it, or tap your selection to remove it. Totals update on the live connection. When a new match begins, the counters restart at zero.

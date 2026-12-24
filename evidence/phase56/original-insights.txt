@@ -1,0 +1,15 @@
+Ready 58080 /assets/index-C2SWHKIe.js
+Ready 58082 /assets/index-C2SWHKIe.js
+Ready 58081 /assets/index-C2SWHKIe.js
+Native speech [
+  'requested en-US local=true',
+  'start',
+  'requested en-US local=true',
+  'end',
+  'start'
+] Mute
+PASS original app 1440 live, insights, keyboard, accessibility tree, pinned replay, report, question presets
+PASS original app 390 live, insights, keyboard, accessibility tree, pinned replay, report, question presets
+PASS original app 320 live, insights, keyboard, accessibility tree, pinned replay, report, question presets
+PASS original app 768 live, insights, keyboard, accessibility tree, pinned replay, report, question presets
+PASS original app 1024 live, insights, keyboard, accessibility tree, pinned replay, report, question presets

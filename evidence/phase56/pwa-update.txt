@@ -1,0 +1,2 @@
+PASS stalled navigation served from the updated shell after 2307 ms
+PASS service-worker version update, old cache removal, offline reload and reconnect

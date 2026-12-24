@@ -1,5 +1,19 @@
 # Decisions
 
+## Phases 5 and 6
+
+Keep the existing React app, API and local addresses. Use the installed fonts, SVG team crests and CSS motion. Show a brief, dismissible effect only when a new event arrives after replay completes on a visible live tab. Preserve a readable headline after it clears. Reduced motion keeps the text and skips animation. A result or innings change takes precedence on the final ball. A hat-trick needs three successive wickets by the same bowler in one innings within the available highlight window. The simulator records every dismissal as a bowler wicket. An ordinary delivery by that bowler, including a wide, breaks the streak.
+
+The recap keeps the original missed range for Ask. Its player replays the selected page locally while the simulator continues. Results and totals come from recorded balls and settled picks. Floating reactions require an increase in a newer server revision. Counts and leaderboards start empty in a new match.
+
+Keep the organizer probes and deadlines unchanged. Use a two-second default between deliveries to allow one second of scheduling headroom. The earlier 2.4-second configuration missed the three-second cadence target under mixed local load even after faster fan-out. This changes the continuous estimate from 36,000 to 43,200 deliveries per day. Keep the existing free AI budget and cached commentary policy. No paid service, upgrade or new deployment is necessary for these changes.
+
+The local evaluation reuses a loopback Playwright browser process with separate contexts and storage for each scenario. This reduces repeated browser launches on a memory-constrained machine. Set `EVAL_COLD_BROWSER=1` to repeat the same suite with separate launches. Keep the independent checkers unchanged. Retain both results since different workloads can have different timing.
+
+The service worker tries the network on navigation but serves the cached public application shell immediately when the browser reports offline. A stalled network request has a 2.2-second timeout when the installed version has a valid shell. This preserves access to the local scoreboard during connectivity changes. API responses stay outside the worker's cache.
+
+Tests must await the active service-worker controller, the actual shell assets and the saved score. Poll promise-based browser reads explicitly. Treat a timed-out reload as a recorded failure even if a retest succeeds.
+
 ## Phases 3 and 4
 
 The owner selected live reactions and shareable match cards, followed by demo polish, performance and recovery checks. Use one editable reaction per signed-in account per simulated match. Four fixed choices avoid an unmoderated text channel. A change has a one-second cooldown. Retries with the same choice do not increment counts or publish a new event. Store a withdrawn reaction as null so old totals cannot reappear after the last vote is removed. Offline users can read saved scores and export a card, but cannot change reactions.

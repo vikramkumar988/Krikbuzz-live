@@ -1,0 +1,5 @@
+PASS seven intermediate offline checkpoints for 205 ordered deliveries, final snapshot reached
+PASS 205-delivery offline replay with bounded recap pages and backward navigation
+PASS streamed full history across the 500-row batch boundary
+PASS eight concurrent due checks, six intentional simulations, identical durable and worker payloads
+PASS isolated Ask, chat boundary, prediction/first-wide race, worker leases, push subscription and opt-out, idle cadence and restart. Max idle gap 2414 ms. Provider fixture only.

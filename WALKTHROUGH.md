@@ -2,6 +2,13 @@
 
 ## Quick tour
 
+1. Watch the scoreboard for a boundary or wicket, then inspect the headline under it. Use **Return to live** to catch up. In the final over, point out the number of legal balls remaining.
+2. Open **Insights**. Hover or tap the scoring line and verify the delivery against the replay. Use **Last report** to compare the innings, inspect the result and share the final score.
+3. Open **Ask** and choose the latest ball. Check the delivery number before submitting, then compare the answer's source and evidence. A signed-in fan can test predictions and check the awarded points after the over.
+4. In a second browser profile, go offline for several deliveries and come back online. Open **Back live** and play through the missed balls. Show the change in the live score while the recap stays on the recovered range.
+
+## Reactions and sharing
+
 Open **Tour** beside the four reaction buttons. Choose **Replay a moment**, then **Share this ball**. Call out the delivery number on the exported card and the advancing live score. Close the card and choose **Return to live**. In two profiles, choose a reaction on a signed-in profile and watch the other profile update. Select the same reaction again after one second to withdraw it. Each account contributes at most one reaction to the active simulated match.
 
 To show the finish, open **Insights → Last report → Share result**. A completed match must exist. On a local demo, use the PNG for another device and the replay link in a second tab on this computer.

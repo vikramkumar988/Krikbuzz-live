@@ -1,0 +1,2 @@
+{"origin":"http://localhost:58080","width":390,"first":46033,"last":46044,"effect":"broadcast four","recordToAnimationFrameMs":[93,136,116,67,36,74,48,28,104,70,75,50],"maxMs":136}
+PASS 12 consecutive live scores and over positions matched native WebSocket deliveries in the original app.

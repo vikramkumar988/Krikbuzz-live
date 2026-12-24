@@ -1,0 +1,4 @@
+58080 ready true 52968
+58081 ready true 52968
+58082 ready true 52968
+{"first":45718,"last":52968,"intervals":7250,"firstUTC":"2026-12-24T06:36:06.439Z","lastUTC":"2026-12-24T10:37:46.440Z","over3000":0,"top":[{"seq":45813,"delta":2265},{"seq":45812,"delta":2059},{"seq":46788,"delta":2035},{"seq":45841,"delta":2034},{"seq":45846,"delta":2032},{"seq":45867,"delta":2028},{"seq":47733,"delta":2022},{"seq":45903,"delta":2019}]}

@@ -1,0 +1,1 @@
+PASS 24 concurrent reservations, exactly 7 admitted

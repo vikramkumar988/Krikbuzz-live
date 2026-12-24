@@ -1,0 +1,17 @@
+{"clients":50,"balls":100,"deliveries":5000,"first":77,"last":176,"minMs":3,"p95Ms":124,"maxMs":342,"worstSpreadMs":165,"maxBallGapMs":3296,"over1s":0}
+Replay checked 177 through 181
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: simulator gap
+    at file:///[workspace]/krikbuzz/checks/live.mjs:87:2 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
