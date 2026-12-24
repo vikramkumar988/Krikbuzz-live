@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#0b353c" />
   <script>
     // Apply the saved palette before the first paint, including offline launches.
     let palette
     try { palette = localStorage.getItem('krikbuzz-theme') } catch {}
     const dark = palette === 'dark' || (palette !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#101b2c' : '#ffffff'
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#101b2c' : '#0b353c'
   </script>
   <meta name="description" content="Krikbuzz Live simulated cricket match centre" />
   <link rel="manifest" href="/manifest.webmanifest" />

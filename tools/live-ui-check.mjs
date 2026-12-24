@@ -32,6 +32,8 @@ try {
       prev=next
       requestAnimationFrame(()=>{
         window.samples.push({seq:next,time:Date.now(),score:document.querySelector('.score-number')?.textContent,
+          chips:[...document.querySelectorAll('.over-heading .chip')].map(el=>[Number(el.dataset.seq),el.textContent]),
+          left:document.querySelectorAll('.over-heading .remaining').length,complete:!!document.querySelector('.over-heading.complete'),
           width:document.documentElement.scrollWidth,over:document.querySelector('.score-unit strong')?.textContent})
       })
     })
@@ -47,16 +49,26 @@ try {
   },()=>null)
   await page.waitForFunction(()=>window.samples.length>=12,null,{timeout:40000})
   const samples=await page.evaluate(()=>window.samples.slice(0,12))
-  const delays=samples.map(({seq,time,score,width,over},i)=>{
+  const completed=[]
+  const delays=samples.map(({seq,time,score,width,over,chips,left,complete},i)=>{
     assert.equal(seq,initial+i+1)
     const frame=balls.get(seq)
     assert.ok(frame)
     assert.equal(width,390)
     assert.equal(score,frame.inningsDone?'0/0':frame.scoreAfter.runs+'/'+frame.scoreAfter.wickets)
     assert.equal(over,frame.inningsDone?'0.0':frame.scoreAfter.overs)
+    const sixth=!frame.extras.wide&&!frame.extras.noBall&&frame.legalBalls%6===0
+    const label=frame.wicket?'W':frame.extras.wide?'Wd':frame.extras.noBall?'Nb'+(frame.batRuns?'+'+frame.batRuns:''):String(frame.batRuns)
+    assert.deepEqual(chips.at(-1),[seq,label])
+    assert.equal(complete,sixth||frame.inningsDone)
+    const legal=frame.legalBalls-(frame.over-1)*6
+    assert.equal(left,complete?0:6-legal)
+    assert.equal(chips.filter(([,text])=>!text.startsWith('Nb')&&text!=='Wd').length,legal)
+    if(sixth)completed.push({seq,over:frame.over,label})
     return time-frame.recordedAtMs
   })
   const effect=await capture
+  console.log('Live sixth balls shown',JSON.stringify(completed))
   assert.deepEqual(errors,[])
   console.log(JSON.stringify({origin:'http://localhost:58080',width:390,first:samples[0].seq,last:samples.at(-1).seq,effect,
     recordToAnimationFrameMs:delays,maxMs:Math.max(...delays)}))

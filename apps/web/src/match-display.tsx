@@ -3,7 +3,11 @@ import { type Ball, type PublicState, factualLine, label } from './live'
 import { type Highlight, highlightWindow } from './highlights'
 import { bowlerIndex, overs } from '../../../packages/cricket/engine'
 
+import { deliveryStrip } from './match-view'
+
 const icons:Record<string,React.ReactNode> = {
+  players:<><circle cx="9" cy="8" r="3.4"/><path d="M2 20v-2c0-5 14-5 14 0v2m0-15a3.4 3.4 0 0 1 0 6.5m2 3c2 0 4 1.5 4 3.5v2"/></>,
+  trend:<path d="M3 3v17h18M6 15l5-6 4 3 6-8"/>,
   share:<><path d="M12 15V3m-5 5 5-5 5 5M4 12v8h16v-8"/></>,
   tour:<><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></>,
   download:<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>,
@@ -50,7 +54,7 @@ export function ThemeSwitch() {
   },[])
   useEffect(()=>{
     document.documentElement.dataset.theme=dark?'dark':'light'
-    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content=dark?'#101b2c':'#ffffff'
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content=dark?'#101b2c':'#0b353c'
   },[dark])
   const action='Switch to '+(dark?'light':'dark')+' mode'
   return <button className="theme-switch" aria-label={action} title={action} onClick={()=>{
@@ -66,10 +70,10 @@ export function TeamBadge({short}:{short:string}) {
 }
 export function chip(b:Ball) { return 'chip '+(b.wicket?'wicket':b.batRuns>=4?'boundary':b.extras.wide||b.extras.noBall?'extra':'') }
 
-export function ScorePanel({state:s,status,onPredict,audio,effect,fresh}:{effect:React.ReactNode;fresh:number|null;state:PublicState;status:string;onPredict:()=>void;audio:React.ReactNode}) {
+export function ScorePanel({state:s,status,onPredict,audio,effect,fresh,openPlayers,inspect}:{openPlayers:(team:string,player:string)=>void;inspect:(b:Ball)=>void;effect:React.ReactNode;fresh:number|null;state:PublicState;status:string;onPredict:()=>void;audio:React.ReactNode}) {
   const team=s.teams.find(t=>t.short===s.battingTeam)!
   const last=s.balls.at(-1), current=s.state.current
-  const recent=s.balls.filter(b=>b.cycleId===s.cycleId&&b.innings===s.innings&&b.over===s.over)
+  const strip=deliveryStrip(s)
   const bowling=current.bowlers[bowlerIndex(current.legal)]
   const needed=Math.max(0,(s.target??0)-s.score.runs)
   const remaining=s.limit-s.score.legal
@@ -96,16 +100,20 @@ export function ScorePanel({state:s,status,onPredict,audio,effect,fresh}:{effect
     <div className="players">
       {[current.striker,current.nonStriker].map((i,n)=>{
         const p=current.batters[i]
-        return <div key={n}><small>{n?'Non-striker':'Striker'}</small><strong>{!n&&<Icon name="bat" size={16}/>}{n?s.nonStriker:s.striker}</strong><b>{p.runs} <span>({p.balls})</span></b></div>
+        return <div key={n}><small>{n?'Non-striker':'Striker'}</small><strong>{!n&&<Icon name="bat" size={16}/>}<button className="player-link" onClick={()=>openPlayers(s.battingTeam,n?s.nonStriker:s.striker)}>{n?s.nonStriker:s.striker}</button></strong><b>{p.runs} <span>({p.balls})</span></b></div>
       })}
-      <div><small>Bowler</small><strong><Icon name="ball" size={15}/>{s.bowler}</strong><b>{bowling.wickets}/{bowling.runs} <span>({overs(bowling.legal)})</span></b></div>
+      <div><small>Bowler</small><strong><Icon name="ball" size={15}/><button className="player-link" onClick={()=>openPlayers(s.bowlingTeam,s.bowler)}>{s.bowler}</button></strong><b>{bowling.wickets}/{bowling.runs} <span>({overs(bowling.legal)})</span></b></div>
     </div>
     <div className="score-bottom">
-      <div className="over-heading"><b>Over {s.over}</b>
-        <div className="chips dark">{recent.map(b=><span key={b.seq} className={chip(b)}>{label(b)}</span>)}
-          {Array.from({length:6-s.score.legal%6},(_,i)=><i key={'next'+i} className="remaining" aria-hidden="true"/>)}
+      <div className={'over-heading'+(strip.complete?' complete':'')}>
+        <b>Over {strip.over}{strip.complete&&<small>{strip.closedTeam?strip.closedTeam+' · End':'Complete'}</small>}</b>
+        <div className="chips dark" role="group" aria-label={'Over '+strip.over+' deliveries'}>
+          {strip.truncated&&<span title="Earlier deliveries in the scorecard">…</span>}
+          {strip.events.map(b=><button key={b.seq} className={chip(b)} data-seq={b.seq} onClick={()=>inspect(b)}
+            aria-label={'Replay delivery '+b.seq+' · '+factualLine(b)} title={factualLine(b)}>{label(b)}</button>)}
+          {Array.from({length:strip.remaining},(_,i)=><i key={'next'+i} className="remaining" aria-hidden="true"/>)}
         </div>
-        <span>{current.overRuns[s.over]??0} {(current.overRuns[s.over]??0)===1?'run':'runs'}</span>
+        <span>{strip.runs} {strip.runs===1?'run':'runs'}</span>
       </div>
       <div className="commentary-row"><div className="latest-call"><Icon name="live" size={17}/>{last?<><span>Last ball</span> {last.cycleId!==s.cycleId||last.innings!==s.innings?'Previous innings · ':''}{s.lines[last.seq]||factualLine(last)}</>:'Waiting for the first delivery'}</div>{audio}</div>
     </div>

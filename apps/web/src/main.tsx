@@ -15,8 +15,12 @@ import type { Crowd } from '../../../packages/cricket/reactions'
 import './social.css'
 import { Broadcast, CatchUp, Initials, ResultNote } from './broadcast'
 import './broadcast.css'
+import { Lineups } from './lineups'
+import type { PlayerTarget } from './match-view'
+import './match-centre.css'
 
-type MatchView = 'Feed'|'Scorecard'|'Highlights'|'Insights'
+const views={Feed:'live',Scorecard:'chart',Players:'players',Highlights:'flash',Insights:'trend'} as const
+type MatchView=keyof typeof views
 type Tab = 'Predict'|'Chat'|'Ask'
 type Message = {id:number;text:string;name:string;created_at:string}
 type User = {id:string;name:string;role:string}
@@ -26,6 +30,7 @@ function App() {
   const [mobileLive,setMobileLive]=useState(()=>matchMedia('(max-width:680px)').matches), [compact,setCompact]=useState(false)
   const [language,setLanguage]=useState<Language>('English')
   const [previous,setPrevious]=useState(false)
+  const [roster,setRoster]=useState<PlayerTarget>({team:teams[0].short})
   const [replayId,setReplayId]=useState(0)
   const [pauseReplay,setPauseReplay]=useState(false)
   const [card,setCard]=useState<Card|null>(null), [tour,setTour]=useState(false)
@@ -267,6 +272,17 @@ function App() {
     setLiveView(view)
     if(matchMedia('(max-width:680px)').matches)setMobileLive(true)
   }
+  function openPlayers(team:string,player?:string){
+    setBigScreen(false);setHistorical(null);setScope(null);setSelectedOver(null)
+    setRoster({team,player});setMatchView('Players')
+    requestAnimationFrame(()=>{
+      const row=document.querySelector<HTMLElement>('.xi-player[aria-expanded=true]')
+      const anchor=row??document.querySelector<HTMLElement>('.segmented .active')
+      anchor?.focus({preventScroll:true})
+      if(row)row.scrollIntoView({block:'center'})
+      else document.querySelector('.feed-panel')?.scrollIntoView({block:'start'})
+    })
+  }
   function openReport(){
     setMatchView('Insights');setPrevious(true);setHistorical(null);setScope(null)
     requestAnimationFrame(()=>document.querySelector('.feed-panel')?.scrollIntoView({block:'start'}))
@@ -287,7 +303,13 @@ function App() {
     {state&&(compact||(!mobileLive&&matchMedia('(max-width:680px)').matches))&&<div className="compact-score" aria-hidden="true">{state.battingTeam} <b>{state.score.runs}/{state.score.wickets}</b> <span>{state.score.overs} ov</span></div>}
     {location.pathname==='/admin'?<AdminPanel token={token} user={user} signIn={()=>setAuth(true)}/>:
     <main className={'page '+(mobileLive?'mobile-live':'')}>
-      <div className="page-heading"><h1><TeamBadge short="KAS"/>Kashi Kites <span className="versus">vs</span> Howrah Hawks<TeamBadge short="HOW"/></h1>
+      <div className="page-heading"><h1>{teams.map((t,i)=><React.Fragment key={t.short}>
+        {i===1&&<span className="versus">vs</span>}
+        <button className="team-link" disabled={!state} onClick={()=>openPlayers(t.short)}
+          aria-label={t.name+' playing XI'} title={'View '+t.name+' players'}>
+          <TeamBadge short={t.short}/>{t.name}<Icon name="chevron" size={15}/>
+        </button>
+      </React.Fragment>)}</h1>
         <div className="format"><Icon name="stadium" size={17}/>Simulated T5{state&&<span>Match {state.cycleId}</span>}</div></div>
       {!state?<section className="load-state" role="status">
         <div className="eyebrow">MATCH FEED</div>
@@ -298,7 +320,7 @@ function App() {
       </section>:
       <div className="layout">
         <div className="primary">
-          <ScorePanel state={state} status={status} fresh={fresh}
+          <ScorePanel state={state} status={status} fresh={fresh} openPlayers={openPlayers} inspect={inspect}
             effect={<Broadcast muted={!!(historical||scope||auth||tour||card)} story={highlights[0]} fresh={status==='Live'?fresh:null}/>} onPredict={()=>changeTab('Predict')} audio={<Listen ball={state.balls.at(-1)} live={status==='Live'} muted={!!historical||voice}/>}/>
           {progress&&<section className="history-detail"><label htmlFor="replay-progress">Recovering deliveries · {Math.max(0,progress.at-progress.from)} of {progress.through-progress.from}</label>
             <progress id="replay-progress" value={Math.max(0,progress.at-progress.from)} max={progress.through-progress.from}/></section>}
@@ -342,9 +364,16 @@ function App() {
             <button className="text-button muted" onClick={()=>{setHistorical(null);setScope(null);window.scrollTo({top:0})}}>Return to live</button></div></section>}
           <section className="feed-panel">
             <div className="section-head">
-              <div className="segmented" role="group" aria-label="Match view">{(['Feed','Scorecard','Highlights','Insights'] as const).map(v=><button key={v} aria-pressed={liveView===v} className={liveView===v?'active':''} onClick={()=>{setMatchView(v);setSelectedOver(null);setPrevious(false)}}><Icon name={v==='Feed'?'live':v==='Scorecard'?'chart':v==='Insights'?'live':'flash'} size={17}/>{v}</button>)}</div>
+            <div className="segmented" role="group" aria-label="Match view">
+              {(Object.keys(views) as MatchView[]).map(v=><button key={v} aria-pressed={liveView===v} className={liveView===v?'active':''}
+                onClick={()=>{
+                  if(v==='Players'){openPlayers(state.battingTeam);return}
+                  setMatchView(v);setSelectedOver(null);setPrevious(false)
+                }}><Icon name={views[v]} size={17}/>{v}</button>)}
             </div>
-            {liveView==='Insights'?<Analysis share={showCard} state={state} inspect={inspect} previous={previous} setPrevious={setPrevious} jump={inspectSource}/>:
+            </div>
+            {liveView==='Players'?<Lineups state={state} target={roster} select={setRoster} inspect={inspect}/>:
+            liveView==='Insights'?<Analysis share={showCard} state={state} inspect={inspect} previous={previous} setPrevious={setPrevious} jump={inspectSource}/>:
             liveView==='Highlights'?<HighlightList state={state} stories={highlights} inspect={inspect} inspectSource={inspectSource}/>:
             liveView==='Feed'?<Feed state={state} inspect={inspect} selectedOver={selectedOver} mine={mine} clearOver={()=>setSelectedOver(null)}/>:
             <Scorecard state={state} inspectSource={inspectSource} selection={cardInnings} setSelection={setCardInnings} selectOver={f=>{setSelectedOver(f);setMatchView('Feed');requestAnimationFrame(()=>document.querySelector('.feed-panel')?.scrollIntoView({block:'start'}))}}/>}
