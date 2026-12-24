@@ -235,15 +235,20 @@ async function notice(c: import('pg').PoolClient, payload: unknown, matchId = 'd
   await c.query('INSERT INTO notifications(match_id,payload) VALUES($1,$2)',[matchId,JSON.stringify(payload)])
 }
 export { notice }
-export async function workOne(hub: Pick<Hub,'notify'>) {
-  const job = await transaction(async c => {
-    await c.query("UPDATE jobs SET status='failed',lease_until=NULL WHERE kind IN ('commentary','summary') AND status='running' AND lease_until<now() AND attempts>=4")
-    const r = await c.query("SELECT * FROM jobs WHERE kind IN ('commentary','summary') AND attempts<4 AND ((status='pending' AND available_at<=now()) OR (status='running' AND lease_until<now())) ORDER BY CASE WHEN kind='summary' THEN 0 ELSE 1 END,id FOR UPDATE SKIP LOCKED LIMIT 1")
-    if (!r.rows[0]) return null
-    await c.query("UPDATE jobs SET status='running',attempts=attempts+1,lease_until=now()+interval '45 seconds' WHERE id=$1",[r.rows[0].id])
-    return r.rows[0]
-  })
-  if (!job) return
+export async function workOne(hub: Pick<Hub,'notify'>,onClaim?:()=>void) {
+  // One trip per claim. Expired terminal leases and claimable rows are disjoint.
+  const {rows:[job]}=await pool.query(`WITH expired AS (
+      UPDATE jobs SET status='failed',lease_until=NULL
+      WHERE kind IN ('commentary','summary') AND status='running' AND lease_until<now() AND attempts>=4
+    ), candidate AS (
+      SELECT id FROM jobs WHERE kind IN ('commentary','summary') AND attempts<4 AND
+        ((status='pending' AND available_at<=now()) OR (status='running' AND lease_until<now()))
+      ORDER BY CASE WHEN kind='summary' THEN 0 ELSE 1 END,id FOR UPDATE SKIP LOCKED LIMIT 1
+    )
+    UPDATE jobs j SET status='running',attempts=attempts+1,lease_until=now()+interval '45 seconds'
+    FROM candidate WHERE j.id=candidate.id RETURNING j.*`)
+  if(!job)return
+  onClaim?.()
   try {
     let result: unknown
     if (job.kind==='commentary') {
@@ -269,11 +274,11 @@ export async function workOne(hub: Pick<Hub,'notify'>) {
       result={source,...p,highlights:ids.map(id=>facts.find(f=>f.id===id)!)}
     } else throw Error('Unknown job')
     await transaction(async c=>{
-      const updated=await c.query("UPDATE jobs SET status='done',result=$1,lease_until=NULL WHERE id=$2 AND status='running' AND attempts=$3 RETURNING id",[JSON.stringify(result),job.id,job.attempts+1])
+      const updated=await c.query("UPDATE jobs SET status='done',result=$1,lease_until=NULL WHERE id=$2 AND status='running' AND attempts=$3 RETURNING id",[JSON.stringify(result),job.id,job.attempts])
       if(updated.rowCount)await notice(c,{type:job.kind,seq:job.seq,...result as object})
     })
     await hub.notify()
   } catch {
-    await pool.query("UPDATE jobs SET status=CASE WHEN attempts>=4 THEN 'failed' ELSE 'pending' END,available_at=now()+least(300,power(2,attempts)) * interval '1 second',lease_until=NULL WHERE id=$1 AND status='running' AND attempts=$2",[job.id,job.attempts+1])
+    await pool.query("UPDATE jobs SET status=CASE WHEN attempts>=4 THEN 'failed' ELSE 'pending' END,available_at=now()+least(300,power(2,attempts)) * interval '1 second',lease_until=NULL WHERE id=$1 AND status='running' AND attempts=$2",[job.id,job.attempts])
   }
 }

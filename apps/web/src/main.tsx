@@ -8,6 +8,11 @@ import { Listen, PredictionForm, Replay, Suggestions, type Language } from './fa
 import { Analysis } from './analysis'
 import './style.css'
 import './insights.css'
+import { FanBar, ShareCard } from './fan-bar'
+import { MatchTour } from './match-tour'
+import { replayNumber, type Card } from './score-card'
+import type { Crowd } from '../../../packages/cricket/reactions'
+import './social.css'
 
 type MatchView = 'Feed'|'Scorecard'|'Highlights'|'Insights'
 type Tab = 'Predict'|'Chat'|'Ask'
@@ -21,6 +26,9 @@ function App() {
   const [previous,setPrevious]=useState(false)
   const [replayId,setReplayId]=useState(0)
   const [pauseReplay,setPauseReplay]=useState(false)
+  const [card,setCard]=useState<Card|null>(null), [tour,setTour]=useState(false)
+  const [crowd,setCrowd]=useState<Crowd|null>(null)
+  const linkedBall=useRef(replayNumber(location.search))
   const [bigScreen,setBigScreen]=useState(false)
   useEffect(()=>{
     if(!bigScreen)return
@@ -45,7 +53,10 @@ function App() {
   const recognition=useRef<any>(null), requestId=useRef(''), lastDraft=useRef('')
   const chatCursor=useRef<number|null>(null)
   const addMessage=(m:Message)=>setMessages(old=>[...old.filter(x=>x.id!==m.id),m].sort((a,b)=>a.id-b.id).slice(-200))
-  const {state,status,error,recap,progress,clearRecap}=useLive(e=>{if(e.type==='chat')addMessage(e.message)})
+  const {state,status,error,recap,progress,clearRecap}=useLive(e=>{
+    if(e.type==='chat')addMessage(e.message)
+    if(e.type==='reactions')setCrowd(e)
+  })
   const target=state?.nextPrediction
   const targetKey=target?JSON.stringify(target):''
   const currentTarget=useRef(targetKey);currentTarget.current=targetKey
@@ -211,6 +222,22 @@ function App() {
       inspect(r.balls[0])
     } catch {setSourceError('This delivery is unavailable. Reconnect and try again.')}
   }
+  useEffect(()=>{
+    const seq=linkedBall.current
+    if(!seq||!state||location.pathname!=='/'||(status!=='Live'&&status!=='Offline'))return
+    const saved=state.balls.find(b=>b.seq===seq)
+    if(!saved&&status==='Offline'){setSourceError('Reconnect to open this delivery.');return}
+    linkedBall.current=undefined
+    const url=new URL(location.href)
+    url.searchParams.delete('ball')
+    history.replaceState(history.state,'',url)
+    if(seq>state.latestSeq){setSourceError('This delivery has not been recorded yet.');return}
+    void inspectSource(seq,state.latestSeq)
+  },[state?.latestSeq,status])
+  function showCard(ball:Ball){
+    const last=state?.state.lastResult
+    setCard({ball,result:last&&last.cycleId===ball.cycleId&&ball.innings===2&&ball.inningsDone?last.text:undefined})
+  }
   async function recapPage(first:number) {
     if(!recap)return
     const r=await api<{balls:Ball[]}>('/matches/demo/history?since='+(first-1)+'&limit=100')
@@ -276,6 +303,11 @@ function App() {
               document.querySelector('.feed-panel')?.scrollIntoView({block:'start'})
             })
           }}/>}
+          <FanBar key={state.cycleId+'-'+(user?.id??'guest')} cycle={state.cycleId} latest={crowd}
+            live={status==='Live'} token={user?token:''} signIn={()=>{
+              if(user){sessionStorage.removeItem('kb-token');setUser(null);setToken('')}
+              setAuthError('');setAuth(true)
+            }} openTour={()=>setTour(true)} openCard={state.balls.length?()=>showCard(state.balls.at(-1)!):undefined}/>
           {sourceError&&<p className="feedback" role="alert">{sourceError}</p>}
           {recap&&<section className="recap">
             <button className="recap-head" onClick={()=>setRecapOpen(!recapOpen)} aria-expanded={recapOpen}>
@@ -295,14 +327,15 @@ function App() {
           {historical&&<section className="history-detail historical-detail" tabIndex={-1}><div className="eyebrow">As of #{historical.seq} · Match {historical.cycleId} · Innings {historical.innings}</div><h3>{factualLine(historical)}</h3>
             <p>Before {historical.scoreAfter.runs-ballRuns(historical)}/{historical.scoreAfter.wickets-Number(historical.wicket)} · After {historical.scoreAfter.runs}/{historical.scoreAfter.wickets} · {historical.scoreAfter.overs} overs</p>
             <p>{historical.bowler} bowling · {historical.battingTeam} batting</p>
-            <Replay key={replayId} ball={historical} state={state} step={setHistorical} paused={pauseReplay||bigScreen||auth} resume={()=>setPauseReplay(false)}/>
+            <Replay key={replayId} ball={historical} state={state} step={setHistorical} paused={pauseReplay||bigScreen||auth||!!card||tour} resume={()=>setPauseReplay(false)}/>
             <div className="inline-actions"><button className="text-button" onClick={()=>{changeTab('Ask');setQuestion('What was the score after delivery '+historical.seq+'?')}}>Ask about this ball</button>
+            <button className="text-button" onClick={()=>showCard(historical)}>Share this ball</button>
             <button className="text-button muted" onClick={()=>{setHistorical(null);setScope(null);window.scrollTo({top:0})}}>Return to live</button></div></section>}
           <section className="feed-panel">
             <div className="section-head">
               <div className="segmented" role="group" aria-label="Match view">{(['Feed','Scorecard','Highlights','Insights'] as const).map(v=><button key={v} aria-pressed={liveView===v} className={liveView===v?'active':''} onClick={()=>{setMatchView(v);setSelectedOver(null);setPrevious(false)}}><Icon name={v==='Feed'?'live':v==='Scorecard'?'chart':v==='Insights'?'live':'flash'} size={17}/>{v}</button>)}</div>
             </div>
-            {liveView==='Insights'?<Analysis state={state} inspect={inspect} previous={previous} setPrevious={setPrevious} jump={inspectSource}/>:
+            {liveView==='Insights'?<Analysis share={showCard} state={state} inspect={inspect} previous={previous} setPrevious={setPrevious} jump={inspectSource}/>:
             liveView==='Highlights'?<HighlightList state={state} stories={highlights} inspect={inspect} inspectSource={inspectSource}/>:
             liveView==='Feed'?<Feed state={state} inspect={inspect} selectedOver={selectedOver} mine={mine} clearOver={()=>setSelectedOver(null)}/>:
             <Scorecard state={state} inspectSource={inspectSource} selection={cardInnings} setSelection={setCardInnings} selectOver={f=>{setSelectedOver(f);setMatchView('Feed');requestAnimationFrame(()=>document.querySelector('.feed-panel')?.scrollIntoView({block:'start'}))}}/>}
@@ -353,6 +386,20 @@ function App() {
       </div>}
       <footer>KRIKBUZZ LIVE <span>·</span> Simulated cricket match centre</footer>
     </main>}
+    {card&&<ShareCard card={card} close={()=>setCard(null)}/>}
+    {tour&&state&&<MatchTour state={state} highlight={highlights[0]?.ball} close={()=>setTour(false)}
+      inspect={inspect} report={openReport} insights={()=>{
+        setMatchView('Insights');setPrevious(false);setHistorical(null);setScope(null)
+        requestAnimationFrame(()=>{
+          document.querySelector<HTMLButtonElement>('.segmented .active')?.focus({preventScroll:true})
+          document.querySelector('.feed-panel')?.scrollIntoView({block:'start'})
+        })
+      }} predict={()=>{changeTab('Predict');requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.fan-tabs .active')?.focus())}}
+      ask={()=>{
+        setHistorical(null);setScope(null);changeTab('Ask')
+        if(!question)setQuestion(language==='English'?'What is the current score?':language==='हिन्दी'?'अभी स्कोर क्या है?':'Score kya hai?')
+        requestAnimationFrame(()=>document.getElementById('question')?.focus())
+      }}/>}
     {auth&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setAuth(false)}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <button className="close" onClick={()=>setAuth(false)} aria-label="Close">×</button>
       {user?<><h2 id="auth-title">Your account</h2><p>{user.name} · {user.role}</p>{user.role==='admin'&&<a className="text-button" href="/admin">Open diagnostics</a>}<button className="primary-button" onClick={()=>{sessionStorage.removeItem('kb-token');setToken('');setUser(null);setAuth(false)}}>Sign out</button></>:

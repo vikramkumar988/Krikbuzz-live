@@ -55,7 +55,7 @@ async function run(label,args,env={}){
 try {
   await admin.connect()
   await admin.query('CREATE DATABASE "'+name+'"');created=true
-  if(process.env.EVAL_REGRESSION_ONLY!=='1')
+  if(process.env.EVAL_REGRESSION_ONLY!=='1'&&process.env.EVAL_FAN_ONLY!=='1')
     await run('domain-proof',['tools/domain-proof-check.mjs'],{TEST_PG_ADMIN_URL:adminUrl.href,DB_POOL_MAX:'4'})
   const providerPort=await port(), aPort=await port(), bPort=await port(), cPort=await port()
   let startRedis
@@ -98,9 +98,16 @@ try {
   assert.equal(signup.status,200)
   await pool.query("UPDATE users SET role='admin' WHERE email=$1",[email])
   const auth={TEST_ADMIN_EMAIL:email,TEST_ADMIN_PASSWORD:password}
-  if(process.env.EVAL_REGRESSION_ONLY==='1'){
+  const checkFans=async()=>{
+    await run('reactions',['tools/reactions-check.mjs',a,b],{DISPOSABLE_FAN_TEST:'1'})
+    if(process.env.EVAL_BROWSER!=='0')await run('fan-browser',['tools/fan-browser.mjs',a],{EVAL_SCREENSHOT_DIR:out,DISPOSABLE_FAN_TEST:'1'})
+  }
+  if(process.env.EVAL_FAN_ONLY==='1'){
+    await checkFans()
+  }else if(process.env.EVAL_REGRESSION_ONLY==='1'){
     await run('isolation',['tools/evaluator-regression.mjs',a,b],{DATABASE_URL:dbUrl.href})
   } else {
+  await checkFans()
   await run('oracle-self',['krikbuzz/checks/oracle.mjs'])
   await run('free-ai',['tools/free-ai-check.mjs'],{TEST_PG_ADMIN_URL:adminUrl.href})
   if(redisUrl)await run('roles',['tools/roles-check.mjs'],{TEST_PG_ADMIN_URL:adminUrl.href,TEST_ROLE_REDIS_URL:redisUrl})

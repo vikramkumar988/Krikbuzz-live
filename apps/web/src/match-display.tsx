@@ -4,6 +4,9 @@ import { type Highlight, highlightWindow } from './highlights'
 import { bowlerIndex, overs } from '../../../packages/cricket/engine'
 
 const icons:Record<string,React.ReactNode> = {
+  share:<><path d="M12 15V3m-5 5 5-5 5 5M4 12v8h16v-8"/></>,
+  tour:<><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></>,
+  download:<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>,
   expand:<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>,
   collapse:<path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/>,
   moon:<path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/>,

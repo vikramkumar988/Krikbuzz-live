@@ -1,0 +1,73 @@
+.fan-bar {
+  --bar-pad: 13px;
+  order: 0;
+  border-radius: 14px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 9px var(--bar-pad);
+  font-size: 13px;
+  font-weight: 650;
+}
+.pulse-row,.pulse-label,.faces,.match-tools,.fan-bar button,.sheet-heading,.copy-actions,.export-buttons,.report-share {
+  display: flex; align-items: center; gap: 7px;
+}
+.pulse-row { justify-content: space-between; flex-wrap: wrap; gap: 8px }
+.pulse-label { margin-right: 3px }
+.pulse-label svg { color: var(--accent) }
+.fan-bar button { justify-content: center; padding: 6px 10px; min-height: 40px; border-radius: 10px }
+.fan-bar button:hover:not(:disabled),.tour-stops button:hover:not(:disabled) { background: var(--hover) }
+.faces { gap: 5px; flex-wrap: wrap }
+.faces button { font-variant-numeric: tabular-nums; color: var(--muted); background: var(--soft); border: 1px solid transparent }
+.faces svg { width: 21px; height: 21px; flex-shrink: 0; transition: transform .16s }
+.faces button[aria-pressed=true] { background: var(--tint); border-color: var(--accent); color: var(--green) }
+.faces button[aria-pressed=true] svg { transform: scale(1.12) rotate(-9deg) }
+.fan-bar button:disabled,.tour-stops button:disabled { opacity: .59 }
+.match-tools { margin-left: auto; gap: 2px }
+.fan-bar .share-button { color: var(--green); background: var(--tint) }
+.pulse-error { font-size: 12px; color: var(--muted); padding-top: 5px }
+.pulse-error button { display: inline; text-decoration: underline }
+.historical-detail .inline-actions { flex-wrap: wrap }
+.report-share { min-height: 39px; color: var(--green); font-weight: 700; padding: 0 }
+.fan-sheet { width: min(540px,94vw); max-width: none; margin: auto; background: var(--white); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 20px; padding: 0; max-height: 90dvh; box-shadow: 0 22px 90px #05101e60; overscroll-behavior: contain }
+.fan-sheet::backdrop { background: #061126aa; backdrop-filter: blur(3px) }
+html:has(.fan-sheet[open]) { overflow: hidden }
+.sheet-body { padding: clamp(15px,4vw,26px) }
+.sheet-heading { justify-content: space-between }
+.sheet-heading h2 { font-size: 23px; margin: 0; letter-spacing: -.04em }
+.sheet-heading button { border-radius: 50%; background: var(--soft); width: 40px; height: 40px; font-size: 23px }
+.sheet-note,.tour-tip,.copy-status { margin: 9px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45 }
+.fan-sheet canvas { display:block; width: 100%; height:auto; margin: 18px 0 14px; border-radius: 12px }
+.export-buttons { flex-wrap: wrap; gap: 10px }
+.export-buttons button { flex: 1 0 max-content; margin: 0; min-height: 46px }
+.copy-actions { gap: 16px; justify-content: center; flex-wrap: wrap; margin-top: 8px }
+.copy-actions button { color: var(--green); font-weight: 700; font-size: 14px; min-height: 40px; padding: 0 4px }
+.copy-status { color: var(--green); font-weight: 650 }
+.fan-sheet textarea { width: 100%; min-height: 100px }
+.tour-stops { margin-top: 18px; display: grid; gap: 8px }
+.tour-stops button { display:grid; grid-template-columns: 40px 1fr 16px; align-items:center; gap: 12px; background: var(--soft); padding: 12px; border-radius: 12px; text-align: left }
+.tour-icon { width: 40px; height: 40px; display: grid; place-items: center; color: var(--green); background: var(--tint); border-radius: 50% }
+.tour-stops strong { display: block; font-size: 15px }
+.tour-stops small { color: var(--muted); display: block; margin-top: 4px; line-height: 1.35; font-size: 13px }
+.tour-tip { margin-top: 16px; font-size: 13px }
+.presenting .fan-bar { display: none }
+@media(max-width:1150px) and (min-width:1051px), (max-width:720px) {
+  .pulse-label { display: none }
+}
+@media(max-width:1050px) { .fan-bar { order: 1 } }
+@media(max-width:545px) {
+  .fan-bar { --bar-pad: 8px; padding-block: 6px }
+  .pulse-row,.faces,.match-tools { gap: 4px }
+  .fan-bar button { min-width: 40px; padding: 5px 7px; gap: 4px }
+  .match-tools button { padding-inline: 5px }
+  .faces svg { width: 19px; height: 19px }
+}
+@media(max-width:400px) {
+  .fan-bar { --bar-pad: 5px }
+  .fan-bar button { padding: 4px; gap: 3px }
+  .match-tools button { padding-inline: 4px }
+  .pulse-row,.faces,.match-tools { gap: 3px }
+}
+@media(max-width:370px) { .match-tools .share-button span { display: none } }
+@media(max-width:343px) { .match-tools .tour-button span { display: none } }
+@media(prefers-reduced-motion:reduce) { .faces svg { transition: none } }

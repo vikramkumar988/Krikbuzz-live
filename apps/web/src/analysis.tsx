@@ -116,7 +116,7 @@ function Profile({rows,inspect}:{rows:Ball[];inspect:Inspect}){
   </section>
 }
 
-function Report({rows,result,inspect}:{rows:Ball[];result:string;inspect:Inspect}){
+function Report({rows,result,inspect,share}:{rows:Ball[];result:string;inspect:Inspect;share:(b:Ball)=>void}){
   const overs=oversOf(rows)
   const high=Math.max(...overs.map(o=>o.total))
   const best=overs.filter(o=>o.total===high)
@@ -136,12 +136,13 @@ function Report({rows,result,inspect}:{rows:Ball[];result:string;inspect:Inspect
     })}
     <p>Top score · {leaders} ({top})<br/>{wickets?'Most wickets · '+bowlers+' ('+wickets+')':'No wickets fell.'}</p>
     <p>Most runs in an over · {high} by {best.map(g=>g.end.battingTeam+' in over '+g.end.over).join(', ')}</p>
+    <button className="report-share" onClick={()=>share(last)}><Icon name="share" size={16}/>Share result</button>
     <h4>Key deliveries</h4>
     {moments.map(b=><button key={b.seq} className="report-event" onClick={()=>inspect(b)}><span className={chip(b)}>{label(b)}</span><span>#{b.seq} · {factualLine(b)}</span><Icon name="right" size={16}/></button>)}
   </article>
 }
 
-export function Analysis({state,inspect,previous,setPrevious,jump}:{state:PublicState;inspect:Inspect;previous:boolean;setPrevious:(v:boolean)=>void;jump:(seq:number,asOf:number)=>Promise<void>}){
+export function Analysis({state,inspect,previous,setPrevious,jump,share}:{share:(ball:Ball)=>void;state:PublicState;inspect:Inspect;previous:boolean;setPrevious:(v:boolean)=>void;jump:(seq:number,asOf:number)=>Promise<void>}){
   const {rows,cycle,full,failed,retry}=useCycle(state,previous)
   const last=state.state.lastResult
   const stand=partnership(rows)
@@ -157,7 +158,7 @@ export function Analysis({state,inspect,previous,setPrevious,jump}:{state:Public
     </div>
     {!full?<p role="status">{failed?'Some deliveries are unavailable.':'Loading match history…'} {failed&&<button className="text-button" onClick={retry}>Retry</button>}</p>:
       !stand?<p className="subtext">Waiting for the first delivery.</p>:<>
-        {previous&&last&&<Report rows={rows} result={last.text} inspect={inspect}/>}
+        {previous&&last&&<Report share={share} rows={rows} result={last.text} inspect={inspect}/>}
         <div className="insights-heading"><h3>Momentum</h3><span>Match {cycle} · Runs by over</span></div>
         <Curve key={'curve-'+cycle} rows={rows} inspect={inspect}/>
         <div className="snap-facts">

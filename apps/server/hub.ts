@@ -75,13 +75,19 @@ export class Hub {
     try {
       // An indexed read after the cursor avoids fetching the entire materialized
       // score on every poll. A commit racing this read can already be delivered.
-      const rows=await readBalls('demo',this.last,Number.MAX_SAFE_INTEGER,500)
-      for(const ball of rows){
-        if(ball.seq<=this.last)continue
-        if(!this.acceptCommitted(ball))throw Error('Missing durable ball')
-      }
-      const r = await pool.query("SELECT id,payload FROM notifications WHERE match_id='demo' AND id>$1 ORDER BY id LIMIT 500",[this.notice])
-      for (const row of r.rows) {
+      const {rows}=await pool.query(`
+        (SELECT 0 AS channel,seq AS id,payload FROM balls
+         WHERE match_id='demo' AND seq>$1 ORDER BY seq LIMIT 500)
+        UNION ALL
+        (SELECT 1 AS channel,id,payload FROM notifications
+         WHERE match_id='demo' AND id>$2 ORDER BY id LIMIT 500)
+        ORDER BY channel,id`,[this.last,this.notice])
+      for(const row of rows){
+        if(row.channel===0){
+          if(row.id<=this.last)continue
+          if(!this.acceptCommitted(row.payload))throw Error('Missing durable ball')
+          continue
+        }
         this.notice=row.id
         for (const p of this.peers) if (!p.buffering) void send(p.socket,row.payload).catch(()=>p.socket.close())
       }

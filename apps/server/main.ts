@@ -14,6 +14,7 @@ import { aiEnabled, moderate, ask, workOne, notice } from './ai.js'
 import { providerHealth } from './provider.js'
 import { pushEnabled, subscribe, unsubscribe, workPush } from './push.js'
 import { describeMatch } from '../../packages/cricket/engine.js'
+import { choice, readVotes, vote } from './reactions.js'
 import { serializeHistory } from './history.js'
 
 const app = Fastify({logger:process.env.NODE_ENV === 'production',bodyLimit:16384})
@@ -127,6 +128,20 @@ app.get('/api/matches/:id/leaderboard',async req=>{
   const rows=(await pool.query("SELECT u.id,u.name,sum(p.points)::int AS points,count(*)::int AS settled FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.match_id=$1 AND p.cycle_id=$2 AND p.status='settled' GROUP BY u.id,u.name ORDER BY points DESC,u.name,u.id",[id,cycle])).rows
   return {cycleId:cycle,rankings:rows.map((r,i)=>({...r,rank:i+1}))}
 })
+app.get('/api/matches/:id/reactions',async (req,reply)=>{
+  reply.header('Cache-Control','no-store')
+  const user=req.headers.authorization?await requireUser(req):null
+  const {id}=parse(idParams,req.params), match=await getMatch(id)
+  if(!match)throw new HttpError(404,'Match not found')
+  return readVotes(id,match.state.cycleId,user?.id??null)
+})
+app.post('/api/matches/:id/reactions',async (req,reply)=>{
+  reply.header('Cache-Control','no-store')
+  const user=await requireUser(req), id=await matchId(req.params)
+  const result=await vote(id,user.id,parse(choice,req.body))
+  void hub.notify()
+  return result
+})
 app.get('/api/matches/:id/chat',async req=>{
   const id=await matchId(req.params), q=parse(z.object({since:cursor.default(0)}),req.query)
   const rows=req.query&&'since' in (req.query as object)?
@@ -216,21 +231,37 @@ if (production) app.get('/*',async (req,reply)=>{
   return reply.sendFile('index.html')
 })
 await hub.start()
-let ticking=false
+let ticking=false,checkAfter=0
 const tick=setInterval(async()=>{
-  if (ticking || process.env.TICK_ENABLED==='0') return
+  const start=performance.now()
+  if (ticking || process.env.TICK_ENABLED==='0'||start<checkAfter) return
   ticking=true
-  try { const ball=await writeBall(); if(ball)await hub.notify(ball) } catch(e) { console.error('Tick failed',(e as Error).message) } finally { ticking=false }
+  try {
+    // Read the database deadline without opening an idle writer transaction.
+    // writeBall rechecks it under lock even when two replicas wake together.
+    const {rows:[clock]}=await pool.query("SELECT extract(epoch FROM next_due_at-clock_timestamp())*1000 AS remaining FROM matches WHERE id='demo'")
+    const remaining=Number(clock.remaining)
+    if(remaining>0){checkAfter=start+Math.min(remaining,1000);return}
+    const ball=await writeBall()
+    if(ball)await hub.notify(ball)
+  } catch(e) { console.error('Tick failed',(e as Error).message) } finally { ticking=false }
 },100)
 const concurrency=Math.max(1,Math.min(8,Number(process.env.AI_WORKER_CONCURRENCY)||6))
-const workers=Array.from({length:concurrency},()=>{
-  let busy=false
-  return setInterval(async()=>{
-    if (busy || process.env.WORKER_ENABLED==='0') return
-    busy=true
-    try { await workOne(hub) } catch(e) { console.error('AI worker failed',(e as Error).message) } finally { busy=false }
-  },500)
-})
+let working=0,claiming=false,closing=false
+function fillWorkers(){
+  if(closing||claiming||working>=concurrency||process.env.WORKER_ENABLED==='0')return
+  working++;claiming=true
+  let claimed=false
+  // Only one idle poll per replica. Open another slot once actual work is found.
+  void workOne(hub,()=>{claimed=true;claiming=false;fillWorkers()})
+    .catch(e=>console.error('AI worker failed',(e as Error).message))
+    .finally(()=>{
+      working--
+      if(!claimed)claiming=false
+      else fillWorkers()
+    })
+}
+const workers=setInterval(fillWorkers,500)
 let pushing=false
 const pushWorker=setInterval(async()=>{
   if (pushing || process.env.WORKER_ENABLED==='0' || !pushEnabled()) return
@@ -238,7 +269,7 @@ const pushWorker=setInterval(async()=>{
   try { await workPush() } catch(e) { console.error('Push worker failed',(e as Error).message) } finally { pushing=false }
 },500)
 app.addHook('onClose',async()=>{
-  clearInterval(tick);for(const worker of workers)clearInterval(worker);clearInterval(pushWorker)
+  closing=true;clearInterval(tick);clearInterval(workers);clearInterval(pushWorker)
   await hub.close();await pool.end()
 })
 for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal,()=>void app.close().then(()=>process.exit(0)))
