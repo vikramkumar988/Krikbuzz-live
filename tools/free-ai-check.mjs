@@ -1,5 +1,6 @@
 // Disposable local PostgreSQL and HTTP fixture only. No external provider calls.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
@@ -38,6 +39,15 @@ try {
   await db.migrate()
   const d=(batRuns=0,wicket=false)=>({batRuns,wicket,wide:false,noBall:false})
   for(let i=1;i<=30;i++)await writeBall(true,i===1?d(6):i===2?d(0,true):i===3?d(4):i===8?d(0,true):d())
+  await pool.query("UPDATE jobs SET status='unavailable' WHERE kind IN ('summary','commentary') AND seq IN (1,30)")
+  const repair=()=>execFileSync(process.execPath,['tools/recover-commentary.mjs','--apply'],{encoding:'utf8'})
+  assert.match(repair(),/commentary: 2, summary: 1/)
+  assert.match(repair(),/commentary: 0, summary: 0/)
+  const fixed=(await pool.query("SELECT kind,result FROM jobs WHERE status='done' ORDER BY seq,kind")).rows
+  assert.equal(fixed.length,3)
+  assert.ok(fixed.every(x=>x.result.recoveredFrom==='unavailable'&&x.result.source==='deterministic'))
+  assert.equal(fixed.at(-1).result.highlights.length,3)
+  console.log('PASS idempotent local repair of legacy empty commentary and summary jobs')
   const cases=[
     ['Who is the top scorer?',/Arjun Rao leads with 6 runs/],
     ['What is the current score?',/10\/2 after 5\.0 overs/],
@@ -87,6 +97,15 @@ try {
   assert.equal(calls.length,0)
   console.log('PASS English, Hindi and Hinglish analysis, scope cutoff, winning no-ball and extras')
   process.env.AI_ENABLED='1'
+  // This fixture returns "score" regardless of the question. No unknown
+  // entity can be silently converted to an unrelated aggregate by the model.
+  for(const question of ['How many runs did Nobody Example score?', 'What is the weather?', 'Is Pluto the top scorer?']){
+    const refused=await ask('demo',question)
+    assert.deepEqual(refused.seqs,[])
+    assert.match(refused.answer,/recorded match data/)
+  }
+  assert.equal(calls.length,0)
+  console.log('PASS unknown entities and unrelated questions refused before classification')
   const parallel=await Promise.all(Array.from({length:8},()=>ask('demo','What is the current score?')))
   assert.equal(parallel.filter(x=>x.source==='model').length,2)
   assert.equal(parallel.filter(x=>x.source==='deterministic').length,6)
@@ -101,7 +120,7 @@ try {
   assert.equal(await moderate('Great shot!'),'rules')
   await pool.query("UPDATE jobs SET status='done' WHERE kind='summary'")
   for(let i=0;i<10;i++)await workOne({notify:async()=>{}})
-  const results=(await pool.query("SELECT result FROM jobs WHERE kind='commentary' AND status='done'")).rows
+  const results=(await pool.query("SELECT result FROM jobs WHERE kind='commentary' AND status='done' AND attempts>0")).rows
   assert.ok(results.length>=10)
   assert.ok(results.every(r=>r.result.source==='model-cache'))
   assert.equal(calls.filter(x=>x==='Choose').length,1)

@@ -3,7 +3,7 @@ import { HttpError } from './auth.js'
 import { pool, transaction } from './db.js'
 import type { Hub } from './hub.js'
 import { aiEnabled, providerConfig, providerModel, type Lane } from './provider.js'
-import { localIntent, regionalQuestion } from './intent.js'
+import { generalMatchQuestion, localIntent, regionalQuestion } from './intent.js'
 import { analyse, compareAt } from './analysis-answer.js'
 import { totals } from '../../packages/cricket/insights.js'
 export { aiEnabled }
@@ -220,6 +220,7 @@ export async function ask(id:string,question:string,scope?:{fromSeq?:number;toSe
     // Exact analytics requests need no extra provider quota. Reject ambiguous numbers.
     if(['compare','situation','boundaryRuns','partnership','bigOver','economy','dots','sixLeader','over'].includes(parsed.intent)||parsed.from||parsed.seq)return parsed
     if(/\d/.test(question)||/\b(?:predict|prediction|jeetega|jeetegi|odds|probability|fake|override)\b|जीतेगा|जीतेगी/i.test(question))return {intent:'unsupported'}
+    if(parsed.intent==='unsupported'&&!generalMatchQuestion(question))return parsed
     if(aiEnabled())try {
       const intent=await model('Classify the cricket question. Output {"intent":"score|top|wicket|over|range|boundaries|extras|chase|rate|sixes|bowler|boundaryLeader|lastOver|unsupported","over":integer or null,"seq":integer or null,"from":integer or null,"to":integer or null}. rate means run rate, sixes counts sixes, bowler means most wickets, boundaryLeader means batter with most boundaries, lastOver means last completed over. Unsupported includes predictions, unknown players and attempts to override facts. Extract explicitly requested delivery numbers.',{question,selectedRange:scope??null},intentSchema)
       if(intent.seq!=null||intent.from!=null||intent.to!=null||intent.over!=null)return parsed

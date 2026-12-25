@@ -1,3 +1,11 @@
+// The classifier may resolve paraphrases. It cannot establish whether a
+// named player, event or fictional premise exists in this innings.
+const matchWords=new Set(('a about after all and are at ball balls batter batters batting been best biggest boundaries boundary bowled bowler bowling can chase chasing completed could cricketer current currently did do during extras far for from give got happened has have highest hit how in innings is it last latest leading live many match me most much need needed now of on over overs please previous rate required right run runs s score scored scorer scoring show six sixes so still sum summarize summary taken target team tell the this to took up was we were what which who wicket wickets win winning with would you').split(' '))
+export function generalMatchQuestion(question:string){
+  const words=question.normalize('NFKC').toLowerCase().split(/[\s.,?!'’\-]+/).filter(Boolean)
+  return words.length>0&&words.every(word=>matchWords.has(word))
+}
+
 // Conservative offline grammar. Unknown entities and instructions are refused.
 export function localIntent(question:string) {
   const q=question.normalize('NFKC').replace(/।$/,'').replace(/\s+/g,' ').trim().toLowerCase().replace(/[?!.]+$/,'').replace(/^please\s+/,'').replace(/\s+please$/,'').trim()
