@@ -1,0 +1,41 @@
+{
+  ms: 10,
+  label: 'start',
+  build: '/assets/index-C6YSwiuK.js',
+  seq: 63689
+}
+{ ms: 5935, label: 'prediction accepted', status: 200 }
+{ ms: 12322, label: 'offline', score: '36/0' }
+{ ms: 15710, label: 'offline reload', score: '36/0' }
+{ ms: 20401, label: 'chat approved', source: 'model' }
+{
+  ms: 28508,
+  label: 'recovered',
+  recap: ' Back live · 8 deliveries · 8 runs · 3 wickets',
+  left: '44/3',
+  right: '44/3'
+}
+{
+  ms: 47188,
+  label: 'ask',
+  question: 'Who is the top scorer?',
+  answer: 'Rit Banerjee leads with 28 runs in this innings.',
+  source: 'model',
+  asOf: '63711'
+}
+{
+  ms: 55606,
+  label: 'ask',
+  question: 'Who will win?',
+  answer: 'I can answer questions about recorded match data. Try asking for the score or top scorer.',
+  source: 'deterministic',
+  asOf: '63716'
+}
+{
+  ms: 62239,
+  label: 'settled',
+  outcome: 'Match 1024 · Innings 1 · Over 3\n9 runs · Exact pick\n+10 pts'
+}
+{ ms: 65146, label: 'blocked', status: 422 }
+{ ms: 88063, label: 'finish', left: '32/3', right: '32/3' }
+Captured 255 pairs, last frame 89747

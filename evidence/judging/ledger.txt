@@ -1,0 +1,19 @@
+DB minus local clock estimate (ms) min RTT sample { ms: 3, delta: 1.240966796875 } 2026-12-25T06:25:30.677Z
+[
+  {
+    kind: 'commentary',
+    status: 'done',
+    count: '63697',
+    backfilled: '23322',
+    last_model: null
+  },
+  {
+    kind: 'summary',
+    status: 'done',
+    count: '2046',
+    backfilled: '751',
+    last_model: '63458'
+  }
+]
+[ { missing_lines: '0' } ]
+[ { lane: 'commentary', requests: 2, failures: 1, last_status: 'ok' } ]

@@ -1,0 +1,5 @@
+2026-12-25T06:25:23.7355041Z
+{"clients":50,"balls":100,"deliveries":5000,"first":63696,"last":63795,"minMs":5,"p95Ms":183,"maxMs":460,"worstSpreadMs":420,"maxBallGapMs":2025,"over1s":0}
+Replay checked 63796 through 63800
+PASS for sampled window only. Absolute timing requires synchronized clocks.
+2026-12-25T06:28:56.4718423Z

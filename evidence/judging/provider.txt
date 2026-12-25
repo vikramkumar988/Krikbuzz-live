@@ -1,0 +1,7 @@
+Contiguous stored lines checked 63111 63350 cached styles 240
+Stored model highlight triples verified at [ 45258, 45226, 45192, 45168, 45137 ]
+Stored deterministic highlight triples verified at [ 63332, 63301, 63275, 63244, 63223 ]
+Top scorer verified at 63353 model 853ms three unsupported requests refused
+Civil message model 464ms
+Local abuse prefilter 422
+Model openai/gpt-oss-20b before [{"lane":"commentary","requests":40,"reservedTokens":86073,"inputTokens":15841,"outputTokens":2556,"failures":0,"lastStatus":"ok"},{"lane":"moderation","requests":2,"reservedTokens":2731,"inputTokens":322,"outputTokens":49,"failures":0,"lastStatus":"ok"}] after [{"lane":"ask","requests":1,"reservedTokens":1755,"inputTokens":250,"outputTokens":44,"failures":0,"lastStatus":"ok"},{"lane":"commentary","requests":40,"reservedTokens":86073,"inputTokens":15841,"outputTokens":2556,"failures":0,"lastStatus":"ok"},{"lane":"moderation","requests":3,"reservedTokens":4108,"inputTokens":487,"outputTokens":92,"failures":0,"lastStatus":"ok"}]

@@ -1,0 +1,5 @@
+PASS fixture with settled accuracy, range controls, pagination, sign-out, replay and milestones 390 field, partnership, comparison, timeline and award
+PASS fixture with settled accuracy, range controls, pagination, sign-out, replay and milestones 1440 field, partnership, comparison, timeline and award
+PASS fixture with settled accuracy, range controls, pagination, sign-out, replay and milestones 320 field, partnership, comparison, timeline and award
+PASS fixture with settled accuracy, range controls, pagination, sign-out, replay and milestones 768 field, partnership, comparison, timeline and award
+PASS fixture with settled accuracy, range controls, pagination, sign-out, replay and milestones 1024 field, partnership, comparison, timeline and award

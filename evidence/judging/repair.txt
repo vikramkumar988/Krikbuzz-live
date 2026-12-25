@@ -1,0 +1,2 @@
+Recovered local jobs { commentary: 23322, summary: 751 }
+Recovered local jobs { commentary: 0, summary: 0 }

@@ -1,0 +1,25 @@
+PASS original guest and private dashboard hidden 390 field, partnership, comparison, timeline and award
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Previous', exact: true }).visible().first()[22m
+[2m    - locator resolved to <button aria-pressed="false">Previous</button>[22m
+[2m  - attempting click action[22m
+[2m    - waiting for element to be visible, enabled and stable[22m
+
+    at click ([workspace]/tools/match-details-check.mjs:58:95)
+    at verify ([workspace]/tools/match-details-check.mjs:123:13)
+    at async file:///[workspace]/tools/match-details-check.mjs:172:68 {
+  log: [
+    "  - waiting for getByRole('button', { name: 'Previous', exact: true }).visible().first()",
+    '    - locator resolved to <button aria-pressed="false">Previous</button>',
+    '  - attempting click action',
+    '    - waiting for element to be visible, enabled and stable'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.12.0

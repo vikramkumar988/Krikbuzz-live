@@ -1,5 +1,24 @@
 # Zero-cost evaluation
 
+## 25 December 2026 · final local rehearsal
+
+[Judging and risks](judging/README.md) · [Original app recording](judging/Krikbuzz-Live-90s.mp4) · [Narration](judging/DEMO.md). The app ran at `5f2e285` after the frontend build at `199f0f1`. The new checks are recorded at `4b00fe0`. The [main manifest](judging/suite/runs.json) and [additional backend manifest](judging/extended/runs.json) include the individual commands and timings. Browser-only fixtures have no physical device or hosted status.
+
+| Rubric | Scenario | Expected | Observed | Environment | Commit | Command | Artifact | Status |
+|---|---|---|---|---|---|---|---|---|
+| M1, M4, M5 | Auth, contract, admin, prediction and chat | Enforce access, lock and rate limits | 23 checks passed including recovery and fixtures | Disposable PostgreSQL, Redis and Edge | 5f2e285 | EVAL_QUICK=1 node tools/evaluate-local.mjs | [Rows](judging/suite/runs.json) | local pass |
+| M2, M4 | Reducer and boundaries | Every prefix and all 18 bucket pairs match | Oracle and 100 seeded runs passed | Node 24 | 5f2e285 | npm test and node tools/check-oracle.mjs | [Tests](judging/test-final.txt), [oracle](judging/oracle.txt) | local pass |
+| M3 | First mixed sample | Continuous 50 × 100 and guest interactions | Hours elapsed, two timeouts | Windows, Docker | 199f0f1 | node tools/match-performance.mjs | [Interrupted](judging/mixed/runs.json) | failed |
+| M3 | Repeat with UI | All 5,000 ordered under one second | 217 ms max, replay complete | Direct 58080 | 199f0f1 | node tools/match-performance.mjs | [Repeat](judging/active/runs.json) | local pass |
+| M3, G1 | Load during recording | 5,000 under one second and replay | 460 ms max, replay through 63800 | Local proxy | 5f2e285 | node krikbuzz/checks/live.mjs http://localhost:58081 50 100 | [Proxy](judging/proxy.txt) | local pass |
+| M3 | Short sample | 1,500 under one second | 289 ms max and replay | Direct 58080 | 5f2e285 | node krikbuzz/checks/live.mjs http://localhost:58080 50 30 | [Short](judging/short.txt) | local pass |
+| M5, M6, G2 | Real moderation, Ask, stored highlights | Grounded answer and blocked targeted abuse | Both confirmed, 240 cached-style lines checked | Free Groq and local DB | 5f2e285 | CHECK_LIVE_FREE=1 with tools/judging-ai-check.mjs via stdin | [Provider](judging/updated-provider.txt) | local pass |
+| G2 | Fresh innings model selection | Three distinct references in the same innings | Stronger check passed | Controlled provider | 4b00fe0 | EVAL_BROWSER=0 EVAL_QUICK=1 node tools/evaluate-local.mjs | [Fixture](judging/extended/fixture-ai.txt) | fixture only |
+| M7 | Complete and incomplete startup | Reconcile only missing information | 1, 2 and 2 snapshot reads | 320px Edge, routed handshake | 4b00fe0 | node tools/snapshot-browser-check.mjs | [Startup](judging/snapshot.txt) | fixture only |
+| Bonus | Offline recap | 205 missed balls and complete pagination | Seven intermediate checkpoints, 100/100/5 pages | Disposable database and Edge | 5f2e285 | TEST_LONG_REPLAY=1 node tools/domain-proof-check.mjs | [Long replay](judging/long.txt) | local pass |
+| Bonus | Speech and push | Denial, transcript, duplicate and stale suppression | Simulated events handled | Edge | 5f2e285 | node tools/evaluate-local.mjs | [Voice](judging/suite/voice-fixture.txt), [push](judging/suite/push-fixture.txt) | fixture only |
+| Release | Public service and hardware | Hosted TLS, load, real microphone and closed-tab alert | Deployment deferred by owner. Physical checks outstanding | Public | pending | pending | [Release scope](judging/README.md) | blocked |
+
 ## Six additions to the original match centre
 
 [Scenes, measurements and reproduction steps](match-details/README.md) cover the local build from `395ae9b`. The combined browser and delivery test is stored in `23f3148`. Performance timings are samples on one Windows machine.

@@ -1,5 +1,17 @@
 # Requirements tracker
 
+## Current rehearsal evidence
+
+See [the complete marks-at-risk table](evidence/judging/README.md) for the official 100 + 30 breakdown. The rows below concern the latest original-app changes. Older sections report earlier runs.
+
+| Requirement | Latest evidence | Remaining gate |
+|---|---|---|
+| Rendering and recovery | [Cold](evidence/judging/cold.txt), [under load](evidence/judging/active/frames.txt), [one snapshot when complete](evidence/judging/snapshot.txt), [205 missed deliveries](evidence/judging/long.txt) | Recheck on judging hardware |
+| Real AI reliability | [Real Ask, model moderation and stored data](evidence/judging/updated-provider.txt), [failure, quota and fallback](evidence/judging/recovery.txt), [new innings fixture](evidence/judging/extended/fixture-ai.txt) | A separate fresh model call per ball is outside the free plan strategy |
+| UI | [Mobile and keyboard](evidence/judging/suite/responsive.txt), [feed and player screens](evidence/judging/DEMO.md) | Physical phone and accessibility pass |
+| Independent evaluation | [Contract and recovery](evidence/judging/suite/runs.json), [local proxy](evidence/judging/proxy.txt) | Public testing awaits deployment |
+| Demo | [90-second backup](evidence/judging/Krikbuzz-Live-90s.mp4), [decode](evidence/judging/movie.txt) | Rehearse the public version when authorized |
+
 Azure deployment is paused. Cloud validation and public tests remain pending. See [preflight evidence](evidence/azure-preflight.md) and the [phase 5 and 6 verification record](evidence/phase56/README.md).
 
 | Requirement | Implementation and evidence | Status |

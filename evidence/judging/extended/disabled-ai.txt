@@ -1,0 +1,1 @@
+PASS local contract, authorization, concurrent predictions, fail-closed AI and rolling limiter

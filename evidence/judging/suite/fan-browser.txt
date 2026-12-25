@@ -1,0 +1,7 @@
+PASS isolated signed-in reaction, offline write lock, reconnect, reload and prediction shortcut
+PASS disposable prediction, saved over runs 8 points 3 accuracy after reload 0%
+PASS 390 guest sign-in, tour, replay, share, chart, Ask, viewport fit, frozen PNG and replay link
+PASS 1440 guest sign-in, tour, replay, share, chart, Ask, viewport fit, frozen PNG and replay link
+PASS 320 guest sign-in, tour, replay, share, chart, Ask, viewport fit
+PASS 768 guest sign-in, tour, replay, share, chart, Ask, viewport fit
+PASS 1024 guest sign-in, tour, replay, share, chart, Ask, viewport fit

@@ -1,5 +1,15 @@
 # Project status
 
+## 25 December 2026 · local judging rehearsal
+
+[Original local app](http://localhost:58080/) · [Independent assessment](evidence/judging/README.md) · [90-second demo](evidence/judging/Krikbuzz-Live-90s.mp4) · [Script](evidence/judging/DEMO.md)
+
+The app changes are in `199f0f1` and `5f2e285`. Verification and recording tools are in `4b00fe0`. The existing two app containers were refreshed from the local production build and checked on ports 58080 and 58082. The proxy remains on 58081. Rebuild from source when recreating the containers. The local image was not rebuilt. No Azure action, external publication or personal spend.
+
+- All 56 automated tests, 23 isolated local checks and 13 additional backend checks passed. The original single-replica endpoint and the shared proxy each delivered all 5,000 expected messages in separate samples. Worst delays were 217 and 460 ms. A separate interrupted attempt is retained in the assessment.
+- The real free provider handled Ask and moderation. The current 240-line sample used cached model styles. Background model capacity is shared hourly. Previously unavailable empty records were filled with clearly marked factual results.
+- The local demo is ready. Public uptime and HTTPS/WSS, an independent hosted load test, physical push and microphone use, and a physical screen-reader review remain open.
+
 ## Field map, awards, over comparison, partnerships, timeline and prediction accuracy
 
 Open the [original local app](http://localhost:58080/) and refresh once. Both running frontends served application build `395ae9b`. The [feature guide, screenshots and test evidence](evidence/match-details/README.md) include 54 automated tests, 23 regression checks and a real settled prediction on a disposable account. Rebuild from source if recreating the containers. No cloud resources were created. Azure stays paused.

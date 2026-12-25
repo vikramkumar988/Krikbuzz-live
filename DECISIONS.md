@@ -1,5 +1,13 @@
 # Decisions
 
+## 25 December 2026 · free AI capacity and local presentation
+
+- A simulated innings often ends in about a minute. Continually summarizing unattended games drained the 40-request daily allowance. Groq summaries now look for a viewer on the worker's hub or in the shared instance metrics. A distributed reservation counts the existing UTC minute ledger under the same PostgreSQL transaction lock. At most two background requests an hour fit the default policy, with the daily cap unchanged. Interactive calls have a five-second deadline. A live arrival between metric updates may get a factual summary.
+- When there is no usable model selection, prioritize wickets and larger batting outcomes, then present the selected balls chronologically. Previously empty legacy jobs can be restored from recorded deliveries in one local transaction. Restored results identify their former status and factual source. No synthetic deliveries or historical notifications are created.
+- Keep exact deterministic and regional queries available. Unrecognized paraphrases may use a conservative cricket vocabulary before model classification. An unusual valid paraphrase can be refused. This avoids turning an unknown player's name into an unrelated aggregate.
+- Render a single feed source key, retain each row's accessible source, memoize stable rows and allow offscreen content to skip layout. Skip a second cold snapshot only when all expected lines and closing summaries are present and the handshake replays no deliveries. Reconcile on a warm start, live race or gap.
+- The silent demo is a sampled screen recording of two isolated Edge profiles on the original loopback service. It uses synthetic local fans, real score and moderation responses, masked unrelated chat and rankings, and a separate narration script. Temporary test accounts, a settled prediction and an approved cheer remain local. The local video encoder and raw captures stay in the ignored tools directory. [Evidence](evidence/judging/README.md).
+
 ## Field map, partnerships, over comparison, timeline, awards and accuracy
 
 - The field diagram is a teaching aid. It uses both real simulator rosters and follows the current bowler. Attack and Defend are two examples for a right-handed batter. The other positions, keeper assignment and batter orientation are illustrative. No position or shot coordinates enter the recorded match or AI answers.

@@ -1,0 +1,42 @@
+{
+  "base": "http://localhost:58080",
+  "asset": "/assets/index-C6YSwiuK.js",
+  "mode": "one Edge process, separate contexts",
+  "runs": [
+    {
+      "name": "frames",
+      "command": "node tools/frame-timing-check.mjs",
+      "startedAt": "2026-12-25T06:20:25.305Z",
+      "durationMs": 55048,
+      "code": 0
+    },
+    {
+      "name": "fixture",
+      "command": "node tools/match-details-check.mjs",
+      "startedAt": "2026-12-25T06:21:20.366Z",
+      "durationMs": 42501,
+      "code": 0
+    },
+    {
+      "name": "guest",
+      "command": "node tools/match-details-check.mjs --original",
+      "startedAt": "2026-12-25T06:22:02.869Z",
+      "durationMs": 10534,
+      "code": 0
+    },
+    {
+      "name": "lineups",
+      "command": "node tools/lineup-browser-check.mjs",
+      "startedAt": "2026-12-25T06:22:13.406Z",
+      "durationMs": 23651,
+      "code": 0
+    },
+    {
+      "name": "socket",
+      "command": "node krikbuzz/checks/live.mjs http://localhost:58080 50 100",
+      "startedAt": "2026-12-25T06:20:25.115Z",
+      "durationMs": 215787,
+      "code": 0
+    }
+  ]
+}

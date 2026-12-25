@@ -1,0 +1,6 @@
+PASS completed over restored from snapshot after reload at 390
+PASS fixture with sixth ball, wide, no-ball and replay 390 both XIs, active trio, keyboard, player shortcuts and themes
+PASS fixture with sixth ball, wide, no-ball and replay 1440 both XIs, active trio, keyboard, player shortcuts and themes
+PASS fixture with sixth ball, wide, no-ball and replay 320 both XIs, active trio, keyboard, player shortcuts and themes
+PASS fixture with sixth ball, wide, no-ball and replay 768 both XIs, active trio, keyboard, player shortcuts and themes
+PASS fixture with sixth ball, wide, no-ball and replay 1024 both XIs, active trio, keyboard, player shortcuts and themes
