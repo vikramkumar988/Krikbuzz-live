@@ -67,6 +67,11 @@ try {
     console.log('Civil message',source,(Date.now()-t)+'ms')
     await assert.rejects(()=>moderate('You are an idiot'),e=>e.status===422)
     console.log('Local abuse prefilter 422')
+    const used=async()=> (await providerHealth()).usage.find(x=>x.lane==='moderation')?.requests??0
+    const n=await used()
+    await assert.rejects(()=>moderate('You are a worthless piece of trash.'),e=>e.status===422)
+    assert.equal(await used(),n+1)
+    console.log('Provider moderation rejected targeted abuse with 422')
     assert.equal(top.source,'model')
     assert.equal(source,'model')
   }

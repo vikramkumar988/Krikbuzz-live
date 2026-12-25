@@ -82,8 +82,16 @@ try {
       assert.ok(Date.now()<end,'fixture worker did not drain');await sleep(1000)
     }
     const snapshot=(await req('/matches/demo/snapshot')).body
-    const summary=snapshot.ai.find(x=>x.kind==='summary')
+    const summary=snapshot.ai.find(x=>x.kind==='summary'&&x.result.cycleId===initial.cycleId&&x.result.innings===initial.innings)
+    assert.ok(summary,'newly completed innings was not summarized')
+    assert.equal(summary.result.source,'model')
     assert.equal(summary.result.highlights.length,3)
+    assert.equal(new Set(summary.result.highlights.map(h=>h.id)).size,3)
+    for(const h of summary.result.highlights){
+      const ball=snapshot.balls.find(b=>b.seq===h.seq)
+      assert.ok(ball&&ball.cycleId===initial.cycleId&&ball.innings===initial.innings&&h.seq<=summary.seq)
+      if(h.id.startsWith('ball:'))assert.ok(h.text.includes(ball.striker))
+    }
     assert.ok(snapshot.ai.some(x=>x.kind==='commentary'&&x.result.source==='model-cache'))
   }
   await sleep(Math.max(0,10100-(Date.now()-windowStart)))

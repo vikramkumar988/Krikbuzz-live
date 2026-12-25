@@ -117,7 +117,7 @@ try {
   await run('contract',['tools/contract-check.mjs',a],auth)
   await run('disabled-ai',['tools/contract-check.mjs',c],{TEST_AI_DISABLED:'1'})
   await run('isolation',['tools/evaluator-regression.mjs',a,b],{DATABASE_URL:dbUrl.href})
-  await run('fixture-ai',['tools/ai-fixture-check.mjs',a],{FIXTURE_B:b})
+  await run('fixture-ai',['tools/ai-fixture-check.mjs',a],{FIXTURE_B:b,...auth})
   if(redisUrl){
     const startedAt=new Date().toISOString(),start=Date.now()
     try{
