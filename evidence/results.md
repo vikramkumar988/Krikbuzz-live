@@ -1,5 +1,18 @@
 # Zero-cost evaluation
 
+## 27 December 2026 · Scorecard crash at `13656c8` and repair at `7777b43`
+
+| Check | Observed result |
+|---|---|
+| Azure, prior release | The public version was `13656c8`. A snapshot at sequence 90975 included six push jobs with null results. Opening Scorecard in a fresh 390 px browser produced `Cannot read properties of null (reading 'cycleId')` and removed the rendered app. A separate initial 1440 px public navigation timed out, so it provided no desktop result. |
+| Production build and tests | `npm run build` generated `index-C0Ydahvf.js`. `npm test` passed 53 application tests and 3 Azure planning tests. |
+| Database and API | `node tools/domain-proof-check.mjs` passed the new snapshot check, including a completed push with null result, one with an object and commentary with no result. The first run timed out during a later service restart. The full isolated rerun passed, including restart and idle delivery cadence, with maximum idle gap 2405 ms. It used a provider fixture. |
+| Browser fixtures | `node tools/scorecard-browser-check.mjs` passed at 390 and 1440 px. Both views retained a real summary fixture when a push shared its sequence, ignored malformed records, reopened with a damaged IndexedDB cache and saved cleaned state on reconnect. |
+| Patched local client with the real Azure API and socket | Only static assets were supplied from the local build in temporary browser profiles. At 390 px the snapshot at 91450 carried four null pushes and 12 ball frames arrived. At 1440 px the snapshot at 91465 carried four null pushes and five ball frames arrived. Both opened Scorecard, Highlights and Scorecard again with zero page errors. |
+| PWA upgrade on loopback | Rebuilt the prior Azure frontend from the original upload archive. Its bundle `index-C6YSwiuK.js` crashed at both widths with the mixed job fixture. Tested in the same browser profiles after switching builds. A first test checked too early, while the old cache still appeared. On repeat, explicitly awaited replacement of shell `dd9a722280ad` by `b671ba063282` and checked the loaded JS name. Both profiles retained the valid recap and passed Scorecard and Highlights online and after an offline reload without deleting site data. |
+| Release rehearsal | Verified the update archive contains only the two application files from `7777b43`, checked shell syntax and simulated a wrong host, altered source, a normal update, a repeat update and failures at build, second replica startup and health checks. The latter three restored the old revision and source in a temporary directory. Docker calls, locking and networking were simulated in this rehearsal. |
+| Hosted release | SSH timed out before authentication. At sequence 91603 the public snapshot still contained four empty push records on `13656c8`. Database, Redis and simulation health returned true. The existing-VM Cloud Shell package is prepared locally. The new release, hosted browser checks and hosted performance and recovery reruns remain unverified. |
+
 ## 25 December 2026 · final local rehearsal
 
 [Judging and risks](judging/README.md) · [Original app recording](judging/Krikbuzz-Live-90s.mp4) · [Narration](judging/DEMO.md). The app ran at `5f2e285` after the frontend build at `199f0f1`. The new checks are recorded at `4b00fe0`. The [main manifest](judging/suite/runs.json) and [additional backend manifest](judging/extended/runs.json) include the individual commands and timings. Browser-only fixtures have no physical device or hosted status.

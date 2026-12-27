@@ -1,5 +1,9 @@
 # Project status
 
+## 27 December 2026 · Scorecard hotfix
+
+Reproduced a blank screen on the Azure build when a push delivery entered the innings summaries. The fix at `7777b43` passed local tests and a read-only browser test with the live Azure feed. The hosted site still returned `13656c8` at the last check. SSH timed out before login. A Cloud Shell update for the existing VM is ready locally. Public rollout and verification remain pending. See [the incident results](evidence/results.md).
+
 ## 25 December 2026 · local judging rehearsal
 
 [Original local app](http://localhost:58080/) · [Independent assessment](evidence/judging/README.md) · [90-second demo](evidence/judging/Krikbuzz-Live-90s.mp4) · [Script](evidence/judging/DEMO.md)

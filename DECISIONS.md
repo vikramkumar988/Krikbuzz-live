@@ -1,5 +1,11 @@
 # Decisions
 
+## 27 December 2026 · separate push delivery from match content
+
+- The shared jobs table holds notification deliveries alongside commentary and summaries. A completed push can legitimately have no result. The public snapshot now selects only completed commentary and summary objects. Notification workers and existing rows stay intact.
+- During a rolling update a client can still receive old responses. It accepts a summary only when its match cycle, innings, score and highlights can be used safely. It filters cached values before applying the six-summary limit. This preserves valid recaps and allows recovery on the same device without deleting browser data.
+- Limit the approved update to the existing Azure VM. Keep its host, credentials, data volumes, simulation, worker, firewall and billing settings intact. The local Cloud Shell package checks the earlier revision and both source files before replacing them, then builds the two images and updates each web replica followed by the frontend. SSH connectivity and Azure authorization are separate from passing local tests.
+
 ## 25 December 2026 · free AI capacity and local presentation
 
 - A simulated innings often ends in about a minute. Continually summarizing unattended games drained the 40-request daily allowance. Groq summaries now look for a viewer on the worker's hub or in the shared instance metrics. A distributed reservation counts the existing UTC minute ledger under the same PostgreSQL transaction lock. At most two background requests an hour fit the default policy, with the daily cap unchanged. Interactive calls have a five-second deadline. A live arrival between metric updates may get a factual summary.

@@ -1,5 +1,13 @@
 # Requirements tracker
 
+## 27 December 2026 · Scorecard regression
+
+| Requirement | Result | Evidence and remaining check |
+|---|---|---|
+| Match snapshot and notification separation | Verified locally | [Database regression](tools/domain-proof-check.mjs) includes push rows with null and object results and preserves commentary. |
+| Scorecard, Highlights and offline recovery | Verified locally | [Browser regression](tools/scorecard-browser-check.mjs) exercised two layouts, invalid jobs sharing a delivery, an invalid socket event, cached data and reconnection. [Incident results](evidence/results.md) include the real feed check. |
+| Public Scorecard | Failed on original deployment, update pending | The public build crashed on a phone layout. Repeat both layouts with the deployed bundle and confirm the snapshot no longer contains push records. |
+
 ## Current rehearsal evidence
 
 See [the complete marks-at-risk table](evidence/judging/README.md) for the official 100 + 30 breakdown. The rows below concern the latest original-app changes. Older sections report earlier runs.
