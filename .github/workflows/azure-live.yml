@@ -1,0 +1,48 @@
+name: Azure live verification
+on:
+  push:
+    branches: [verify-azure]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: krikbuzz-azure-probes
+  cancel-in-progress: false
+
+jobs:
+  hosted:
+    if: github.repository == 'vikramkumar988/Krikbuzz-live' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ORIGIN: https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check deployment, runner clock and public contract
+        id: preflight
+        run: |
+          date -u
+          timedatectl show --property=NTPSynchronized || true
+          curl -fsS --max-time 15 "$ORIGIN/api/version"
+          echo
+          curl -fsS --max-time 15 "$ORIGIN/api/health/dependencies"
+          echo
+          node krikbuzz/checks/public.mjs "$ORIGIN"
+      - name: Verify 50 clients over 30 balls and reconnect
+        shell: bash
+        run: |
+          date -u
+          node krikbuzz/checks/live.mjs "$ORIGIN" 50 30 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify 50 clients over 100 balls and reconnect
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        shell: bash
+        run: |
+          date -u
+          node krikbuzz/checks/live.mjs "$ORIGIN" 50 100 | tee -a "$GITHUB_STEP_SUMMARY"
+          date -u
