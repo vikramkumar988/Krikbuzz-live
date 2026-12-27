@@ -2,6 +2,14 @@
 
 A simulated five-over cricket match centre with a durable live feed, reconnect recaps, predictions, moderated chat and grounded AI questions. The public match runs continuously while the server is running.
 
+[Open Krikbuzz Live](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/) · [90-second recording](evidence/judging/Krikbuzz-Live-90s.mp4) · [Verification results](evidence/results.md) · [Architecture](ARCHITECTURE.md) · [API contract](openapi.yaml)
+
+## Try the live demo
+
+1. Open **Scorecard** and **Highlights** without signing in. Select a delivery to replay it while the live score advances.
+2. Load the app online. Disconnect one tab for three deliveries, reconnect, then open **Back live** to compare the recovered sequence with a second tab.
+3. Create a fan account to predict the next over. In **Ask**, try “Who is the top scorer?” and open the source deliveries. Then try “Who will win?” to check how the app handles an unsupported prediction.
+
 ## Watching the match
 
 | Where to look | What you can do |
@@ -27,7 +35,7 @@ The prediction panel shows the latest settled pick and points. The top three ran
 
 **Fan pulse** shows one active reaction per signed-in account for the current match. Choose a different face to change it, or tap your selection to remove it. Totals update on the live connection. When a new match begins, the counters restart at zero.
 
-**Share** freezes the latest recorded score. Open a delivery and choose **Share this ball** for an earlier moment, or choose **Insights → Last report → Share result**. Download the 1200 × 675 PNG, copy the score, or copy a replay link. Supported browsers also offer a system share sheet. A localhost link is useful on the host computer. For other devices, use the PNG until hosting is enabled.
+**Share** freezes the latest recorded score. Open a delivery and choose **Share this ball** for an earlier moment, or choose **Insights → Last report → Share result**. Download the 1200 × 675 PNG, copy the score, or copy a replay link. Supported browsers also offer a system share sheet. For another device, copy the link from the hosted app or share the PNG.
 
 Open **Insights** for the cumulative run chart, current stand, scoring rates and individual player figures. Touch a point or select an innings and use the arrow keys on the slider. **Replay** opens the selected delivery and its over. Use the step buttons, speed selector or delivery chips, then choose **Return to live**. You can also enter a delivery number under **Jump to a recorded delivery**. **Last report** covers the last completed simulated match.
 
@@ -70,7 +78,7 @@ Without a provider, Ask uses a labeled database fallback for supported questions
 
 The backend uses the Groq free-tier endpoint. Set AI_ENABLED=1, GROQ_API_KEY and GROQ_FREE_PLAN_CONFIRMED=1 in the ignored backend environment only after verifying the account is free. See [AI setup](AI_PROVIDER_SETUP.md) and [quota analysis](FREE_TIER_QUOTA_ANALYSIS.md). The local fixture does not establish real model quality. The explicit live smoke requires CONFIRM_GROQ_FREE=1.
 
-For zero-personal-expenditure deployment, see [Zero-cost deployment](ZERO_COST_DEPLOYMENT.md). No resources have been provisioned.
+The live demo uses an existing Azure VM. See [deployment and recovery](ZERO_COST_DEPLOYMENT.md) for the configuration and estimate.
 
 For push, configure VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT on the server. A subject can be a mailto address. The browser requires a secure context, notification permission and a supported push service. Use Manage alerts to subscribe or unsubscribe. Background device delivery remains unverified until tested on a supported device.
 
@@ -130,7 +138,7 @@ With the local app running, `node tools/recovery-browser-check.mjs`, `node tools
 
 The independent local evaluation runner is `node tools/evaluate-local.mjs` after `npm run build`. Set `TEST_PG_ADMIN_URL` to a local PostgreSQL administrative connection ending in `/postgres`. The runner creates and drops its own uniquely named test databases. Set `EVAL_REDIS_BIN` to a local Redis executable to include a loopback outage test. Set `EVAL_QUICK=1` to skip the timed 50-client probes. Browser checks require a compatible Playwright browser. Set `EVAL_BROWSER=0` to skip them. Results default to `evidence/independent`.
 
-No public deployment has been made. For an authorized host, use the Docker image with a private `DATABASE_URL`, `REDIS_URL`, `PORT` and server secrets. Terminate HTTPS at an upgrade-capable proxy and forward `/ws` with HTTP/1.1 upgrade headers. Keep at least one writer running without visitors. Check `/api/ready` and the public probes after deployment.
+The Azure deployment uses [Docker Compose](compose.zero.yaml) and [Caddy](ops/Caddyfile) for HTTPS and WebSocket upgrades. Two web replicas share PostgreSQL and Redis on one VM. The simulator and AI worker run separately. A host outage can affect both replicas. Check [readiness](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/api/ready), [dependencies](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/api/health/dependencies) and [the running version](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/api/version).
 
 Migrations run under a database advisory lock and never reset the match. Back up PostgreSQL before release using your provider’s backup mechanism or `pg_dump`. Restore into a separate database and verify before switching traffic. Keep the previous compatible image available for rollback. Additive migrations remain in place when rolling back the app.
 

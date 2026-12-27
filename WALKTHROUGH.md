@@ -1,5 +1,7 @@
 # Demo and code walkthrough
 
+[Open the live simulation](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/) · [Watch the recorded backup](evidence/judging/Krikbuzz-Live-90s.mp4) · [Check the measurements and limitations](evidence/results.md)
+
 ## Quick tour
 
 1. Watch the scoreboard for a boundary or wicket, then inspect the headline under it. Use **Return to live** to catch up. In the final over, point out the number of legal balls remaining.

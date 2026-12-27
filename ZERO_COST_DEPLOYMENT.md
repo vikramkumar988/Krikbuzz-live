@@ -1,8 +1,8 @@
 # Zero personal expenditure deployment
 
-The current plan and commands are in [Azure student deployment](ops/azure/README.md). No Azure resources have been created or published by this workspace.
+The [public demo](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/) runs on the existing Azure for Students deployment. The [Azure student runbook](ops/azure/README.md) includes initial provisioning instructions for a new installation. Use the existing VM for release updates.
 
-## Proposed configuration
+## Budgeted configuration
 
 One Central India Ubuntu B2s VM runs the Caddy proxy, frontend, two Node WebSocket replicas, simulator, AI worker, PostgreSQL and Redis using `compose.zero.yaml`. The VM has a 32 GiB Standard SSD and one Standard public IPv4. Only HTTP, HTTPS and SSH from the specified IP are allowed inbound. PostgreSQL and Redis remain private. Persistent volumes survive container restarts. The two replicas share one VM.
 

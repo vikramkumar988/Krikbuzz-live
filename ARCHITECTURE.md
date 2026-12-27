@@ -1,6 +1,6 @@
 # Architecture
 
-The browser, REST API and native WebSocket endpoint share one origin. A Node server hosts the built React client and API. PostgreSQL owns durable match state, immutable deliveries, users, sessions, predictions, chat and AI jobs. Redis carries cross-instance notifications when configured. Each hub reconciles against PostgreSQL to recover missed notifications.
+The browser, REST API and native WebSocket endpoint share one origin. On Azure, Caddy routes static files to Nginx and API and WebSocket requests to two Node replicas. A local Node server can serve the built React client and API together. PostgreSQL owns durable match state, immutable deliveries, users, sessions, predictions, chat and AI jobs. Redis carries cross-instance notifications when configured. Each hub reconciles against PostgreSQL to recover missed notifications.
 
 ## Components
 
