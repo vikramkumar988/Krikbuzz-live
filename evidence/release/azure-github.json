@@ -1,0 +1,52 @@
+{
+  "run": "https://github.com/vikramkumar988/Krikbuzz-live/actions/runs/52142731730",
+  "job": 161235224696,
+  "runner": "ubuntu-latest",
+  "ntpSynchronized": true,
+  "startedAt": "2026-12-27T17:09:26Z",
+  "completedAt": "2026-12-27T17:14:33Z",
+  "origin": "https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com",
+  "revision": "7777b43413998d75a6e9538515f1be3a28cb9ed1",
+  "checkerCommit": "f6d4556d102a8813ea8ce06568065ff479ec95a0",
+  "public": {
+    "since": 96161,
+    "before": 96173,
+    "after": 96176
+  },
+  "samples": [
+    {
+      "clients": 50,
+      "balls": 30,
+      "deliveries": 1500,
+      "first": 96180,
+      "last": 96209,
+      "minMs": 101,
+      "p95Ms": 103,
+      "maxMs": 458,
+      "worstSpreadMs": 356,
+      "maxBallGapMs": 2015,
+      "over1s": 0,
+      "replay": [
+        96210,
+        96214
+      ]
+    },
+    {
+      "clients": 50,
+      "balls": 100,
+      "deliveries": 5000,
+      "first": 96217,
+      "last": 96316,
+      "minMs": 100,
+      "p95Ms": 104,
+      "maxMs": 112,
+      "worstSpreadMs": 9,
+      "maxBallGapMs": 2015,
+      "over1s": 0,
+      "replay": [
+        96317,
+        96321
+      ]
+    }
+  ]
+}

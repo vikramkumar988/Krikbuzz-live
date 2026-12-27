@@ -1,5 +1,11 @@
 # Decisions
 
+## 27 December 2026 · independent Azure verification
+
+- Windows time synchronization completed successfully on retry. The client still reported negative delays and large differences between viewers. Preserve the raw observations and run the unchanged organizer checker from another network. Do not alter delivery timestamps, acceptance thresholds or the VM clock to change the verdict.
+- The public GitHub workflow targets the approved Azure hostname only. It uses a standard Ubuntu runner, read-only repository permissions and a single concurrent verification run. No app secrets are required. The verification branch starts from the existing GitHub revision. Its organizer scripts are identical to those in the release. App code executes on Azure.
+- The Azure AI configuration helper recognizes both supported DNS suffixes. It uses the deployment bundle revision or an explicit hotfix revision because the local branch can advance after a deployment. SSH still requires the expected host fingerprint.
+
 ## 27 December 2026 · timing and submission evidence
 
 - Preserve the independent checker output even when the client clock makes an absolute timing verdict unreliable. Windows reported an unsynchronized clock and denied requests for immediate synchronization. A separate check records every receipt and an interval for the clock difference based on concurrent HTTPS Date headers. This assumes that Nginx and the simulator use the same VM clock, the header is truncated to seconds and clock drift stays negligible during a sample.

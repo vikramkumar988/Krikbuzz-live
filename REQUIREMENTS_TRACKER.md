@@ -1,5 +1,13 @@
 # Requirements tracker
 
+## 27 December 2026 · independent hosted retest
+
+| Requirement | Latest result | Evidence |
+|---|---|---|
+| M3 delivery and replay | Hosted pass for both sampled windows | [Official scripts on GitHub](https://github.com/vikramkumar988/Krikbuzz-live/actions/runs/52142731730) recorded 0 over one second in 1500 and 5000 receipts, with replay to live. The original Windows network had outliers. |
+| M6 Ask | Hosted model-assisted pass | Independent scoring totals matched the model-assisted answers at 96234 and 96235. Pinned questions used the factual fallback. |
+| M7, offline, voice and push | Hosted UI and offline pass, device fixtures only | [Retest](evidence/results.md) includes two push fixture passes after waiting for activation. No claim of physical push or microphone delivery. |
+
 ## 27 December 2026 · hosted follow-up
 
 | Requirement | Result | Evidence and limits |

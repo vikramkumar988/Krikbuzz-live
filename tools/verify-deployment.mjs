@@ -62,9 +62,11 @@ await check('read-contract',async()=>{
 await check('live-50x30',()=>script('live-50x30',['krikbuzz/checks/live.mjs',base.origin,'50','30']))
 await check('live-50x100',()=>script('live-50x100',['krikbuzz/checks/live.mjs',base.origin,'50','100']))
 if(args.includes('--browser')) {
+  await check('browser-scorecard',()=>script('browser-scorecard',['tools/hosted-scorecard-check.mjs',base.origin,'--authorized']))
   await check('browser-recovery',()=>script('browser-recovery',['tools/recovery-browser-check.mjs',base.origin]))
   await check('browser-delivery-faults',()=>script('browser-delivery-faults',['tools/delivery-fault-browser-check.mjs',base.origin]))
   await check('browser-push-fixture',()=>script('browser-push-fixture',['tools/push-browser-check.mjs',base.origin]))
+  await check('browser-voice-fixture',()=>script('browser-voice-fixture',['tools/voice-browser-check.mjs',base.origin]))
 }
 report.finishedAt=new Date().toISOString()
 await writeFile(dir+'/report.json',JSON.stringify(report,null,2)+'\n')

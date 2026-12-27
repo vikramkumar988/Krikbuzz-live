@@ -13,12 +13,18 @@ try {
   })
   await cdp.send('ServiceWorker.enable')
   await page.goto(base)
-  await page.evaluate(()=>navigator.serviceWorker.ready)
+  // The registration can be ready before activation and clients.claim() finish.
+  // Inject the first event only after the worker actually controls the page.
+  await waitForBrowserState(page, async()=>{
+    const reg=await navigator.serviceWorker.getRegistration()
+    return reg?.active?.state==='activated' && navigator.serviceWorker.controller===reg.active
+  },'activated service worker controlling this page')
   const scope=new URL('/',base).href
   const end=Date.now()+20000
   while(!registrations.has(scope)&&Date.now()<end)await page.waitForTimeout(100)
   assert.ok(registrations.has(scope),'service worker registration missing')
-  const worker=context.serviceWorkers()[0]
+  const activeUrl=await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL)
+  const worker=context.serviceWorkers().find(item=>item.url()===activeUrl)
   assert.ok(worker,'service worker missing')
   await worker.evaluate(()=>{
     globalThis.__pushEvents=0;globalThis.__showCalls=0

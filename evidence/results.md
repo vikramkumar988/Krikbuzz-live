@@ -1,5 +1,15 @@
 # Zero-cost evaluation
 
+## 27 December 2026 · pre-submission retest
+
+[Independent Azure check](https://github.com/vikramkumar988/Krikbuzz-live/actions/runs/52142731730) · [Live match](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/) · [Running version](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/api/version)
+
+- The deployed app remained at `7777b43`. The workflow uses the unchanged organizer scripts from `f6d4556` to check the hosted site. The test runner and the app are on different hosts. GitHub reported `NTPSynchronized=yes`. Public reads advanced from 96173 to 96176. Both official checks passed. The first sample received 1500 deliveries with P95 103 ms, maximum 458 ms and replay through 96214. The next received all 5000 with P95 104 ms, maximum 112 ms and replay through 96321. The largest interval between balls in either sample was 2015 ms. [Collected metrics](release/azure-github.json).
+- Windows successfully synchronized via its existing time service. On the original network the subsequent 30-ball and 100-ball runs still produced negative minimum delays and 7 and 844 readings above one second respectively. Both passed ordering and replay. The larger sample's 15235 ms fan spread is real evidence of delay on that path. Neither host nor network causality is established.
+- The final local build passed 53 application and 4 Azure tests, the independent scoring oracle, both Scorecard fixtures and the domain suite, including restart with a maximum idle gap of 2423 ms. The helper now recognizes both deployment regions and checks the intended release instead of the latest local commit.
+- `npm run ai:smoke` passed with the live free provider and local database for moderation, style selection and Ask. On Azure, the two unpinned questions returned model-assisted results. The scoring leader at 96234 was Arjun Rao with 6 runs. The score at 96235 was KAS 11/0 after 0.3 overs. Independent delivery totals agreed. The earlier pinned queries used the factual fallback.
+- The new `tools/hosted-scorecard-check.mjs` opened Scorecard and Highlights while receiving live balls at 390 and 1440 px. Interrupted replay, offline reload and duplicate and reordered frames passed again. One synthetic push test timed out waiting for the first notification. The test now waits for the activated service worker to control the tab before injecting events. Both repeats and the simulated speech test passed. Full device push transport and a physical microphone remain unverified.
+
 ## 27 December 2026 · final hosted checks
 
 The [public site](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/) now serves the Scorecard fix. The deployed application is `7777b43`. Local verification used the same application on `7406496`, which added only documentation. [Hosted results](release/hosted.json) preserve the first attempt, including failed checks. Browser retries and supplementary checks are identified below.

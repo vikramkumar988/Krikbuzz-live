@@ -1,5 +1,9 @@
 # Project status
 
+## 27 December 2026 · submission release
+
+The [independent Azure run](https://github.com/vikramkumar988/Krikbuzz-live/actions/runs/52142731730) passed the public contract and both official delivery and replay checks. Fifty clients received 5000 of 5000 messages in the longer sample, with 104 ms P95 and 112 ms maximum. The earlier Windows measurements were much slower. Results apply to the tested networks and windows. [Evidence](evidence/results.md) includes the 57 local tests, real provider checks and device limitations. The Azure app remains at `7777b43`.
+
 ## 27 December 2026 · hosted submission check
 
 [Open the Azure demo](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/) · [Release evidence](evidence/results.md) · [Backup video](evidence/judging/Krikbuzz-Live-90s.mp4)

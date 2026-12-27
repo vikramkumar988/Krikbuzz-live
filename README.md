@@ -4,6 +4,8 @@ A simulated five-over cricket match centre with a durable live feed, reconnect r
 
 [Open Krikbuzz Live](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/) · [90-second recording](evidence/judging/Krikbuzz-Live-90s.mp4) · [Verification results](evidence/results.md) · [Architecture](ARCHITECTURE.md) · [API contract](openapi.yaml)
 
+In the [27 December Azure test](https://github.com/vikramkumar988/Krikbuzz-live/actions/runs/52142731730), 50 WebSocket clients each received 100 consecutive balls. All 5,000 receipts arrived in order, with a 104 ms P95 delay and 112 ms maximum. The reconnecting client recovered the missed deliveries before resuming live updates. [Earlier runs on a different connection](evidence/results.md) recorded delays above one second.
+
 ## Try the live demo
 
 1. Open **Scorecard** and **Highlights** without signing in. Select a delivery to replay it while the live score advances.
@@ -135,6 +137,10 @@ After `npm run build`, run `node tools/domain-proof-check.mjs` against a local P
 With the local app running, `node tools/recovery-browser-check.mjs`, `node tools/voice-browser-check.mjs` and `node tools/push-browser-check.mjs` exercise interrupted recovery, a simulated speech API and synthetic browser push events. These checks do not verify physical microphone capture or external push delivery.
 
 ## Release and recovery
+
+See the [independent Azure verification runs](https://github.com/vikramkumar988/Krikbuzz-live/actions/workflows/azure-live.yml) for the official public contract and 50-client checks. Each run tests the version reported by the live endpoint. The GitHub commit identifies the test scripts. The app release and test commit can differ.
+
+To check the live Scorecard on a deployment you control, run `node tools/hosted-scorecard-check.mjs https://HOST --authorized` with Playwright installed. This checks the real snapshot, a live ball and switches between Scorecard and Highlights on desktop and mobile layouts.
 
 The independent local evaluation runner is `node tools/evaluate-local.mjs` after `npm run build`. Set `TEST_PG_ADMIN_URL` to a local PostgreSQL administrative connection ending in `/postgres`. The runner creates and drops its own uniquely named test databases. Set `EVAL_REDIS_BIN` to a local Redis executable to include a loopback outage test. Set `EVAL_QUICK=1` to skip the timed 50-client probes. Browser checks require a compatible Playwright browser. Set `EVAL_BROWSER=0` to skip them. Results default to `evidence/independent`.
 
