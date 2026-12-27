@@ -1,7 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { estimate, validateParameters } from '../tools/azure-plan.mjs'
+import { azureDemoHost, estimate, validateParameters } from '../tools/azure-plan.mjs'
+
+test('the deployment helper accepts either supported Azure region and rejects foreign hosts', () => {
+  for (const region of ['centralindia','indiasouthcentral']) {
+    const host = `krikbuzz-123.${region}.cloudapp.azure.com`
+    assert.equal(azureDemoHost(host), true)
+    for (const bad of ['https://' + host, host + '.example.org', 'user@' + host, 'x.' + host, host + '/path', '-' + host]) {
+      assert.equal(azureDemoHost(bad), false)
+    }
+  }
+  assert.equal(azureDemoHost('krikbuzz.example.com'), false)
+})
 
 test('42-day estimate includes traffic and contingency without double counting', () => {
   const p = estimate({ creditUsd: 100 })

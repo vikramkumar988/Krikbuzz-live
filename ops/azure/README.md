@@ -1,5 +1,7 @@
 # Azure student deployment
 
+The AI setup helper verifies the release from `.local/azure-upload/revision.txt` by default. For a later hotfix, give it the deployed 40-character Git revision as a third argument. A newer local documentation commit can differ from the version running on the VM. Both the original Central India and the deployed India South Central DNS suffixes are accepted. To check a running site without reconfiguring AI, use `node tools/verify-deployment.mjs https://HOST --authorized --expected-revision SHA --browser` with the approved host and release.
+
 The template in `student-vm.json` creates one Central India B2s Linux VM, a 32 GiB Standard SSD OS disk, a Standard static IPv4 address, a virtual network and an NSG. It has no Marketplace purchase plan, paid monitoring, managed database or extra compute. PostgreSQL, Redis, two web replicas, simulator, worker, frontend and Caddy run on the VM using `compose.zero.yaml`. Two replicas share one VM and cannot survive its failure.
 
 ## Authorized Cloud Shell deployment

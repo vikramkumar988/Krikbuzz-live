@@ -4,6 +4,12 @@ import { pathToFileURL } from 'node:url'
 
 const cents = n => Math.round((n + Number.EPSILON) * 100) / 100
 
+// Both the template region and the current VM's region have Azure DNS suffixes.
+export function azureDemoHost(host) {
+  return typeof host === 'string' &&
+    /^[a-z][a-z0-9-]{1,61}[a-z0-9]\.(?:centralindia|indiasouthcentral)\.cloudapp\.azure\.com$/.test(host)
+}
+
 // Planning inputs come from the user's Central India calculator screenshots.
 // Egress is modelled separately to avoid counting the screenshot's $0.40 twice.
 export function estimate({ creditUsd, days = 42, clients = 50 } = {}) {
