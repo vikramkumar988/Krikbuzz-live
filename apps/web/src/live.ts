@@ -7,7 +7,38 @@ export type Ball = {
   scoreAfter:{runs:number;wickets:number;legal:number;overs:string;crr:number|null}; inningsDone:boolean
 }
 export type MatchView = ReturnType<typeof describeMatch>
-export type PublicState = MatchView & {balls:Ball[]; lines:Record<number,string>; origins?:Record<number,string>; summaries:Record<number,any>; aiEnabled:boolean}
+type Summary = {
+  cycleId:number; innings:1|2; source:string; score:Ball['scoreAfter']
+  highlights:{id:string;seq:number;text:string}[]
+}
+type Job = {seq:number;kind:string;result:unknown}
+export type PublicState = MatchView & {balls:Ball[]; lines:Record<number,string>; origins?:Record<number,string>; summaries:Record<number,Summary>; aiEnabled:boolean}
+
+// Old servers returned completed push jobs among the AI rows. Old browsers
+// also persisted their null results under the delivery number in IndexedDB.
+function isSummary(r:any):r is Summary {
+  return Number.isSafeInteger(r?.cycleId)&&r.cycleId>0&&(r.innings===1||r.innings===2)
+    &&Number.isSafeInteger(r.score?.runs)&&Number.isSafeInteger(r.score?.wickets)
+    &&Array.isArray(r.highlights)&&r.highlights.every((h:any)=>
+      typeof h?.id==='string'&&Number.isSafeInteger(h.seq)&&typeof h.text==='string')
+}
+function recentSummaries(values:Record<number,Summary>) {
+  return Object.fromEntries(Object.entries(values).filter(([,r])=>isSummary(r))
+    .sort(([a],[b])=>Number(a)-Number(b)).slice(-6))
+}
+function matchContent(jobs:Job[],previous?:PublicState) {
+  const lines={...previous?.lines},origins={...previous?.origins},summaries={...previous?.summaries}
+  for(const job of jobs){
+    if(!Number.isSafeInteger(job?.seq)||job.seq<1)continue
+    const {kind,seq,result}=job
+    if(kind==='summary'&&isSummary(result))summaries[seq]=result
+    if(kind==='commentary'&&result&&typeof result==='object'&&'text' in result&&typeof result.text==='string'){
+      lines[seq]=result.text
+      origins[seq]='source' in result&&result.source==='model-cache'?'model-cache':'deterministic'
+    }
+  }
+  return {lines,origins,summaries:recentSummaries(summaries)}
+}
 export type Recap = {from:number;to:number;count:number;runs:number;wickets:number;boundaries:number;legal:number;groups:{cycleId:number;innings:number;runs:number;wickets:number;count:number}[]}
 export const ballRuns = (b:Ball) => b.batRuns+b.extras.wide+b.extras.noBall
 export const label = (b:Ball) => b.wicket?'W':b.extras.wide?'Wd':b.extras.noBall?'Nb'+(b.batRuns?'+'+b.batRuns:''):String(b.batRuns)
@@ -26,7 +57,12 @@ async function load(): Promise<(PublicState & {recoveryCursor?:number})|undefine
   const d=await db()
   return new Promise((resolve,reject)=>{
     const r=d.transaction('snapshots').objectStore('snapshots').get('demo')
-    r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error)
+    r.onsuccess=()=>{
+      const cached=r.result
+      if(cached)cached.summaries=recentSummaries(cached.summaries??{})
+      resolve(cached)
+    }
+    r.onerror=()=>reject(r.error)
   })
 }
 async function save(s:PublicState,recoveryCursor?:number) {
@@ -38,7 +74,7 @@ async function save(s:PublicState,recoveryCursor?:number) {
       const old=get.result as PublicState|undefined
       if(!old||s.latestSeq>=old.latestSeq){
         const lines=Object.fromEntries(Object.entries({...old?.lines,...s.lines}).filter(([n])=>Number(n)>s.latestSeq-240))
-        const summaries=Object.fromEntries(Object.entries({...old?.summaries,...s.summaries}).sort(([a],[b])=>Number(b)-Number(a)).slice(0,6))
+        const summaries=recentSummaries({...old?.summaries,...s.summaries})
         const origins=Object.fromEntries(Object.entries({...old?.origins,...s.origins}).filter(([n])=>Number(n)>s.latestSeq-240))
         store.put({...s,recoveryCursor,lines,summaries,origins},'demo')
       }
@@ -114,12 +150,10 @@ export function useLive(onNotice:(v:any)=>void) {
       try {
         const freshSnapshot=!current
         if (!current) {
-          const snap=await api<MatchView & {balls:Ball[];ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot')
+          const snap=await api<MatchView & {balls:Ball[];ai:Job[];aiEnabled:boolean}>('/matches/demo/snapshot')
           if (!active) return
-          const lines:Record<number,string>={},origins:Record<number,string>={},summaries:Record<number,any>={}
-          for (const a of snap.ai) { if(a.kind==='commentary'){lines[a.seq]=a.result.text;origins[a.seq]=a.result.source} else summaries[a.seq]=a.result }
-          const {ai:_,...match}=snap
-          commit({...match,lines,origins,summaries})
+          const {ai,...match}=snap
+          commit({...match,...matchContent(ai)})
         }
         const url=new URL('/ws',location.href); url.protocol=location.protocol==='https:'?'wss:':'ws:'
         url.searchParams.set('matchId','demo'); url.searchParams.set('since',String(current!.latestSeq))
@@ -155,11 +189,9 @@ export function useLive(onNotice:(v:any)=>void) {
               // cursor. A replay or an unfinished job can race the handshake.
               const needsRefresh=!freshSnapshot||replayed>0||current.balls.some(b=>
                 !current!.lines[b.seq]||(b.inningsDone&&!current!.summaries[b.seq]))
-              if(needsRefresh)void api<{ai:{seq:number;kind:string;result:any}[];aiEnabled:boolean}>('/matches/demo/snapshot').then(snap=>{
+              if(needsRefresh)void api<{ai:Job[];aiEnabled:boolean}>('/matches/demo/snapshot').then(snap=>{
                 if(!active||!current)return
-                const lines={...current.lines},origins={...current.origins},summaries={...current.summaries}
-                for(const a of snap.ai){if(a.kind==='commentary'){lines[a.seq]=a.result.text;origins[a.seq]=a.result.source}else summaries[a.seq]=a.result}
-                commit({...current,lines,origins,summaries,aiEnabled:snap.aiEnabled})
+                commit({...current,...matchContent(snap.ai,current),aiEnabled:snap.aiEnabled})
               }).catch(()=>{})
               const range=recoveryRange(away,event.seq), original=away, recoveringSocket=socket
               if (range) {
@@ -176,8 +208,9 @@ export function useLive(onNotice:(v:any)=>void) {
             } else if (event.type==='commentary') {
               if(event.seq>current.latestSeq-240)commit({...current,lines:{...current.lines,[event.seq]:event.text},origins:{...current.origins,[event.seq]:event.source}})
             } else if (event.type==='summary') {
-              const summaries=Object.fromEntries(Object.entries({...current.summaries,[event.seq]:event}).slice(-6))
-              commit({...current,summaries})
+              const seq=event.seq
+              if(Number.isSafeInteger(seq)&&seq>0&&isSummary(event))
+                commit({...current,summaries:recentSummaries({...current.summaries,[seq]:event})})
             } else noticeRef.current(event)
           } catch { socket?.close() }
         }

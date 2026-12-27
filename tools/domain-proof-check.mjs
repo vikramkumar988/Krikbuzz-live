@@ -204,6 +204,19 @@ try {
   await pool.query("UPDATE jobs SET available_at=now() WHERE kind='push' AND seq=2")
   await workPush();await workPush()
   assert.deepEqual((await pool.query("SELECT status FROM jobs WHERE kind='push' AND seq IN (2,3) ORDER BY seq")).rows,[{status:'done'},{status:'done'}])
+  // The public snapshot window only includes the last 60 balls. Exercise the
+  // production collision between a completed push and content at the same seq.
+  const recent=(await db.getMatch('demo')).latest_seq
+  await pool.query(`INSERT INTO jobs(kind,match_id,seq,payload,status,result)
+    VALUES ('push','demo',$1::bigint,'{}','done',NULL), ('push','demo',$1::bigint-1,'{}','done','{}')
+    ON CONFLICT(kind,match_id,seq) DO UPDATE SET status='done',result=EXCLUDED.result`,[recent])
+  await pool.query(`UPDATE jobs SET status='done',result=CASE WHEN seq=$1 THEN
+    jsonb_build_object('text','Fixture commentary') ELSE NULL END
+    WHERE kind='commentary' AND match_id='demo' AND seq IN ($1::bigint,$1::bigint-1)`,[recent])
+  const snapshot=await (await fetch(base+'/api/matches/demo/snapshot')).json()
+  assert.ok(snapshot.ai.some(j=>j.kind==='commentary'&&j.seq===recent))
+  assert.ok(snapshot.ai.every(j=>['commentary','summary'].includes(j.kind)&&j.result!=null))
+  console.log('PASS snapshot keeps valid commentary and excludes completed push jobs and empty results')
   delete process.env.VAPID_PUBLIC_KEY;delete process.env.VAPID_PRIVATE_KEY;delete process.env.VAPID_SUBJECT
   if(process.env.TEST_LONG_REPLAY==='1'){
     const {checkLongReplay}=await import('./long-replay-browser.mjs')

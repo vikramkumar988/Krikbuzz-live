@@ -78,7 +78,10 @@ app.get('/api/matches/:id/snapshot',async req=>{
   const since=Math.max(0,row.latest_seq-60)
   const [balls,{rows:ai}]=await Promise.all([
     readBalls(id,since,row.latest_seq,60),
-    pool.query("SELECT seq,kind,result FROM jobs WHERE match_id=$1 AND status='done' AND seq>$2 AND seq<=$3 ORDER BY seq",[id,since,row.latest_seq])
+    pool.query(`SELECT seq,kind,result FROM jobs
+      WHERE match_id=$1 AND status='done' AND seq>$2 AND seq<=$3
+        AND kind IN ('commentary','summary') AND jsonb_typeof(result)='object'
+      ORDER BY seq,kind`,[id,since,row.latest_seq])
   ])
   return {...describe(row),balls,ai,aiEnabled:aiEnabled()}
 })
