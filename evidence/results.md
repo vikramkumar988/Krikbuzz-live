@@ -1,5 +1,33 @@
 # Zero-cost evaluation
 
+## 27 December 2026 · final hosted checks
+
+The [public site](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/) now serves the Scorecard fix. The deployed application is `7777b43`. Local verification used the same application on `7406496`, which added only documentation. [Hosted results](release/hosted.json) preserve the first attempt, including failed checks. Browser retries and supplementary checks are identified below.
+
+| Rubric | Scenario | Expected | Observed | Environment | Commit | Command or steps | Artifact | Status |
+|---|---|---|---|---|---|---|---|---|
+| M1 | Authentication | Fan role and protected routes | Signup, login and session lookup succeeded. Anonymous Ask returned 401 and fan diagnostics returned 403. The first attempt timed out and an initial test read the wrong session field. The repeat checked `user.role`. | Azure | 7777b43 | Signup, login, me, admin diagnostics, Ask | This report | Hosted pass |
+| M2 | History and simulation | Immutable ordered history advances | Public sample advanced from 95158 to 95161 with unchanged history. Health reported database, Redis and simulation ready. | Azure | 7777b43 | `node krikbuzz/checks/public.mjs <origin>` | [Public sample](release/hosted.json) | Hosted pass |
+| M2, M7 | Scorecard regression | No crash or overflow | At 390 and 1440 px, opened Scorecard, Highlights and Scorecard again while 4 and 3 live balls arrived respectively. No page errors, empty jobs or horizontal overflow. | Fresh Edge profiles | 7777b43 | Playwright against hosted HTML and JS | [Phone](release/phone.png), [desktop](release/desktop.png) | Hosted pass |
+| M3 | 50 clients | All deliveries in order within one second | The two completed official runs received 1500 and 5000 messages with replay through 95199 and 95316. First test had negative delays. The longer window showed 421 raw delays above 1 s and worst fan spread 18747 ms. A further IPv4 attempt timed out opening connections. | Azure over WSS | 7777b43 | `node krikbuzz/checks/live.mjs <origin> 50 30` and `50 100` | [Original results](release/hosted.json) | Failed |
+| M3, bonus | Replay and offline reload | Return to contiguous cursor | Duplicate and reordered frames recovered. Interrupted replay retained the original recap after offline reload on retry. Initial page load timed out. | Azure and isolated browser | 7777b43 | `tools/delivery-fault-browser-check.mjs`, `tools/recovery-browser-check.mjs` | [First run](release/hosted.json), retry recorded here | Hosted pass on retry |
+| M4, M5 | Locks, points, chat | Concurrent admission, correct scoring, moderation and throttling | Contract, provider fixture, disabled AI and first-wide race passed. No public writes to chat or predictions. | Local PostgreSQL and Redis | 7406496 | `EVAL_QUICK=1 EVAL_BROWSER=0 node tools/evaluate-local.mjs` with local Redis executable | [13 checks](release/local.json) | Local pass |
+| M6 | Private Ask | Accurate at fixed sequence and refuses invention | At delivery 95353 returned KAS 19/5 after 3.2 overs, matching the snapshot. Refused a winner and an instruction to invent 999 runs. All three were deterministic. The snapshot had 60 cached model-style lines and two factual summaries. | Azure | 7777b43 | POST Ask with `scope.asOfSeq` | This report | Hosted factual pass, fresh LLM unverified |
+| G1 | Multiple instances | Replay through Redis and DB disruptions | Separate web replicas, worker and simulator recovered. Six local DB connections were terminated during the controlled test. | Local | 7406496 | `tools/evaluate-local.mjs` | [Isolation and roles](release/local.json) | Local pass |
+| Bonus | Voice and push | Editable speech input and deduplicated notifications | Initial page loads timed out. Both fixtures passed on retry, including cancellation and stale push suppression. Physical delivery and microphone capture remain open. | Azure and browser fixtures | 7777b43 | `tools/voice-browser-check.mjs`, `tools/push-browser-check.mjs` | This report | Fixture only |
+
+The production build, 53 application tests, 3 Azure planning tests, browser regression fixtures and independent scoring oracle passed locally. The oracle matched every prefix and 18 prediction outcomes. Cold navigation was inconsistent from this connection. A fresh successful navigation took 5689 ms to load and connect, including 1254 ms for DNS and 1366 ms for the connection.
+
+### Supplemental timing
+
+Windows reported an unsynchronized clock. The separate [receipt probe](../tools/measure-hosted.mjs) opens 50 sockets 100 ms apart and starts its sample after all are live. It records the original client timestamps. For each server Date value D the clock difference is bounded by D minus the local response time and D + 1000 ms minus the request time. Intersect these ranges assuming a stable difference and a shared VM clock. This estimates a delay range without modifying either clock or the official checks.
+
+The [30-ball run](release/receipts-30.csv) received 1500 messages. Its [46 clock samples](release/clock-30.csv) estimated a server lead of 237–624 ms. The upper estimates were 464 ms at P95 and 482 ms worst. Maximum same-ball spread was 92 ms. These conditional estimates do not override the official failures.
+
+The [100-ball run](release/receipts-100.csv) recorded all 5000 receipts from 95519 through 95618. Its [164 clock samples](release/clock-100.csv) placed the server 230–548 ms ahead, giving upper estimates of 420 ms at P95 and 835 ms worst. The largest same-ball spread was 444 ms. A separate pass over each CSV checked 50 continuous sequences with matching write timestamps and no gaps, duplicates or reordering. Maximum ball interval was 2018 ms in both samples. A synchronized independent rerun is still needed to certify the one-second target.
+
+To repeat the supplementary measurement on the authorized deployment, use `node tools/measure-hosted.mjs <origin> --authorized 100`. The script saves raw samples to the ignored `evidence/private` directory. The last public snapshot checked during this run was 95607, with no empty results or push jobs. PostgreSQL, Redis and simulation health were all green.
+
 ## 27 December 2026 · Scorecard crash at `13656c8` and repair at `7777b43`
 
 | Check | Observed result |

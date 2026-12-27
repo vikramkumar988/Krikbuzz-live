@@ -1,5 +1,15 @@
 # Requirements tracker
 
+## 27 December 2026 · hosted follow-up
+
+| Requirement | Result | Evidence and limits |
+|---|---|---|
+| Public Scorecard, M2 and M7 | Hosted pass | The new bundle opened Scorecard, Highlights and Scorecard again on both phone and desktop layouts with live WSS deliveries. Supersedes the earlier crash. |
+| M1 and M6 | Partial hosted pass | Fan signup, login, access denial, grounded score and refusals passed. The score answer used the deterministic fallback. No fresh model response was verified. |
+| M3 delivery and replay | Timing failed | Both official samples completed ordered replay. The longer sample had large delays and the runner clock was unsynchronized. The [separate timing data](evidence/release/hosted.json) preserves the original failures. |
+| M4 and M5 | Local pass | Concurrent locks, admin simulation, moderation and rate limits were checked in the [isolated suite](evidence/release/local.json). No public chat messages or predictions were created in this check. |
+| Offline, push and voice | Hosted recovery pass, device fixtures only | Offline reload and interrupted replay passed on retry. Synthetic push and simulated speech do not verify physical delivery or microphone capture. |
+
 ## 27 December 2026 · Scorecard regression
 
 | Requirement | Result | Evidence and remaining check |

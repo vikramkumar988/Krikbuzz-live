@@ -1,5 +1,11 @@
 # Project status
 
+## 27 December 2026 · hosted submission check
+
+[Open the Azure demo](https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com/) · [Release evidence](evidence/results.md) · [Backup video](evidence/judging/Krikbuzz-Live-90s.mp4)
+
+Azure serves `7777b43` and `index-C0Ydahvf.js`. Scorecard and Highlights passed on 390 and 1440 px browser layouts using only hosted assets and live data. The earlier pending release note is historical. All 56 automated tests and 13 isolated backend checks passed. The official 50-client latency gate remains open. See the receipt timings and failed runs before making performance claims.
+
 ## 27 December 2026 · Scorecard hotfix
 
 Reproduced a blank screen on the Azure build when a push delivery entered the innings summaries. The fix at `7777b43` passed local tests and a read-only browser test with the live Azure feed. The hosted site still returned `13656c8` at the last check. SSH timed out before login. A Cloud Shell update for the existing VM is ready locally. Public rollout and verification remain pending. See [the incident results](evidence/results.md).

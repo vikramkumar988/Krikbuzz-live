@@ -1,5 +1,10 @@
 # Decisions
 
+## 27 December 2026 · timing and submission evidence
+
+- Preserve the independent checker output even when the client clock makes an absolute timing verdict unreliable. Windows reported an unsynchronized clock and denied requests for immediate synchronization. A separate check records every receipt and an interval for the clock difference based on concurrent HTTPS Date headers. This assumes that Nginx and the simulator use the same VM clock, the header is truncated to seconds and clock drift stays negligible during a sample.
+- Keep the live release unchanged during final verification. Use disposable local databases for rate limits, simulated failures and competitive activity. The hosted private checks used disposable fan accounts and a score pinned to a recorded delivery. No public chat posts or leaderboard entries were needed.
+
 ## 27 December 2026 · separate push delivery from match content
 
 - The shared jobs table holds notification deliveries alongside commentary and summaries. A completed push can legitimately have no result. The public snapshot now selects only completed commentary and summary objects. Notification workers and existing rows stay intact.

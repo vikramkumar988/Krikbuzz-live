@@ -1,0 +1,84 @@
+{
+  "commit": "7406496bc6ea96b19aac198ec180751d35a7bcdd",
+  "environment": "local PostgreSQL, two app instances, local Redis; AI provider fixture",
+  "results": [
+    {
+      "label": "domain-proof",
+      "durationMs": 35313,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:38:12.332Z"
+    },
+    {
+      "label": "reactions",
+      "durationMs": 3188,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:38:57.820Z"
+    },
+    {
+      "label": "oracle-self",
+      "durationMs": 211,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:01.009Z"
+    },
+    {
+      "label": "free-ai",
+      "durationMs": 7727,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:01.220Z"
+    },
+    {
+      "label": "roles",
+      "durationMs": 15195,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:08.948Z"
+    },
+    {
+      "label": "ai-budget",
+      "durationMs": 438,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:24.143Z"
+    },
+    {
+      "label": "db-recovery",
+      "durationMs": 3137,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:24.581Z"
+    },
+    {
+      "label": "contract",
+      "durationMs": 1413,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:27.719Z"
+    },
+    {
+      "label": "disabled-ai",
+      "durationMs": 1545,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:29.132Z"
+    },
+    {
+      "label": "isolation",
+      "durationMs": 3180,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:30.677Z"
+    },
+    {
+      "label": "fixture-ai",
+      "durationMs": 11656,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:33.858Z"
+    },
+    {
+      "label": "redis",
+      "durationMs": 4771,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:45.515Z"
+    },
+    {
+      "label": "public",
+      "durationMs": 6826,
+      "status": "local pass",
+      "startedAt": "2026-12-27T16:39:50.287Z"
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "start": "2026-12-27T16:35:39.131Z",
+  "finish": "2026-12-27T16:43:05.392Z",
+  "origin": "https://krikbuzz-06de078039.indiasouthcentral.cloudapp.azure.com",
+  "revision": "7777b43413998d75a6e9538515f1be3a28cb9ed1",
+  "originalRun": [
+    {
+      "name": "identity-and-health",
+      "status": "pass",
+      "durationMs": 4315,
+      "details": {
+        "revision": "7777b43413998d75a6e9538515f1be3a28cb9ed1",
+        "dependencies": {
+          "status": "ok",
+          "database": true,
+          "redis": true,
+          "simulation": true
+        },
+        "aiConfigured": true,
+        "pushConfigured": true
+      }
+    },
+    {
+      "name": "read-contract",
+      "status": "pass",
+      "durationMs": 10836,
+      "details": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "live-50x30",
+      "status": "fail",
+      "durationMs": 73563
+    },
+    {
+      "name": "live-50x100",
+      "status": "fail",
+      "durationMs": 245812
+    },
+    {
+      "name": "browser-recovery",
+      "status": "fail",
+      "durationMs": 38111
+    },
+    {
+      "name": "browser-delivery-faults",
+      "status": "pass",
+      "durationMs": 36530,
+      "details": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "browser-push-fixture",
+      "status": "fail",
+      "durationMs": 37039
+    }
+  ],
+  "publicRead": {
+    "result": "PASS public read sample",
+    "since": 95146,
+    "before": 95158,
+    "after": 95161
+  },
+  "official": [
+    {
+      "label": "live-50x30",
+      "stats": {
+        "clients": 50,
+        "balls": 30,
+        "deliveries": 1500,
+        "first": 95165,
+        "last": 95194,
+        "minMs": -280,
+        "p95Ms": -136,
+        "maxMs": 10,
+        "worstSpreadMs": 268,
+        "maxBallGapMs": 2016,
+        "over1s": 0
+      },
+      "replay": "Replay checked 95195 through 95199",
+      "failure": "clock mismatch, synchronize both hosts"
+    },
+    {
+      "label": "live-50x100",
+      "stats": {
+        "clients": 50,
+        "balls": 100,
+        "deliveries": 5000,
+        "first": 95203,
+        "last": 95302,
+        "minMs": -281,
+        "p95Ms": 2108,
+        "maxMs": 19514,
+        "worstSpreadMs": 18747,
+        "maxBallGapMs": 2018,
+        "over1s": 421
+      },
+      "replay": "Replay checked 95310 through 95316",
+      "failure": "clock mismatch, synchronize both hosts"
+    },
+    {
+      "label": "live-50x100-repeat",
+      "failure": "timeout open"
+    }
+  ],
+  "supplementary": [
+    {
+      "startedAt": "2026-12-27T16:46:02.183Z",
+      "finishedAt": "2026-12-27T16:47:15.916Z",
+      "clients": 50,
+      "balls": 30,
+      "stats": {
+        "first": 95474,
+        "last": 95503,
+        "receipts": 1500,
+        "spread": 92,
+        "rawMin": -272,
+        "rawMax": -142,
+        "samples": 46,
+        "lower": 237,
+        "upper": 624,
+        "bounded": true,
+        "p95Upper": 464,
+        "maxUpper": 482,
+        "definitelyLate": 0
+      },
+      "errors": []
+    },
+    {
+      "startedAt": "2026-12-27T16:47:37.438Z",
+      "finishedAt": "2026-12-27T16:51:06.049Z",
+      "clients": 50,
+      "balls": 100,
+      "stats": {
+        "first": 95519,
+        "last": 95618,
+        "receipts": 5000,
+        "spread": 444,
+        "rawMin": -271,
+        "rawMax": 287,
+        "samples": 164,
+        "lower": 230,
+        "upper": 548,
+        "bounded": true,
+        "p95Upper": 420,
+        "maxUpper": 835,
+        "definitelyLate": 0
+      },
+      "errors": []
+    }
+  ]
+}
